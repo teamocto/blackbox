@@ -1,0 +1,8 @@
+plugins { id 'com.android.application' }
+android {
+  namespace 'kr.teamocto.wiring'
+  compileSdk 34
+  defaultConfig { applicationId 'kr.teamocto.wiring'; minSdk 24; targetSdk 34; versionCode 1; versionName '1.0' }
+  buildTypes { release { minifyEnabled false; signingConfig signingConfigs.debug } }
+  aaptOptions { noCompress 'png' }
+}

@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0;font-size:14px}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}img{max-width:100%}</style>
+<title>전기기능사 배선 실습판</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: 왼쪽 공개도면 원본·배선 진행표, 오른쪽 작업판(제어판 400×420 + 외부 기구) */
+:root{
+  --bg:#e8ebee; --surface:#f7f8f9; --raised:#ffffff; --ink:#18202a; --muted:#56626e; --line:#ccd3d9;
+  --accent:#a8660a; --accent-ink:#ffffff; --ok:#1b8447; --warn:#b97300; --err:#c9372b;
+  --board:#e2cda3; --board-grain:#d3ba8d; --plate:#ead9b3; --plate-rim:#f6f1e6; --plate-dot:#bec4c9; --plate-edge:#9aa3ab;
+  --dev:#2a3138; --dev-ink:#dfe5ea; --sock:#3a434c; --body:#eef0f2; --body-ink:#28303a; --body-edge:#b6bec5;
+  --brass:#c9a24c; --brass-dk:#86661f; --halo:rgba(255,255,255,.85); --op:#e4e7ea;
+  --f-ui:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#101418; --surface:#171c21; --raised:#1e252b; --ink:#e2e7ec; --muted:#94a0ab; --line:#2b333b;
+  --accent:#e2a03a; --accent-ink:#1b1206; --ok:#41bf77; --warn:#e2a03a; --err:#ff6a5c;
+  --board:#3b352b; --board-grain:#332d24; --plate:#4a4134; --plate-rim:#6b6250; --plate-dot:#30373e; --plate-edge:#46505a;
+  --dev:#0c0f12; --dev-ink:#cdd5dc; --sock:#1d2329; --body:#c8cdd2; --body-ink:#1c2228; --body-edge:#88919a;
+  --halo:rgba(0,0,0,.55); --op:#2c333a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#101418; --surface:#171c21; --raised:#1e252b; --ink:#e2e7ec; --muted:#94a0ab; --line:#2b333b;
+  --accent:#e2a03a; --accent-ink:#1b1206; --ok:#41bf77; --warn:#e2a03a; --err:#ff6a5c;
+  --board:#3b352b; --board-grain:#332d24; --plate:#4a4134; --plate-rim:#6b6250; --plate-dot:#30373e; --plate-edge:#46505a;
+  --dev:#0c0f12; --dev-ink:#cdd5dc; --sock:#1d2329; --body:#c8cdd2; --body-ink:#1c2228; --body-edge:#88919a;
+  --halo:rgba(0,0,0,.55); --op:#2c333a; color-scheme:dark}
+
+html,body{background:var(--bg);color:var(--ink);font-family:var(--f-ui)}
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+.wrap{max-width:1560px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{padding-block:18px 10px}
+.eyebrow{font:600 11px var(--f-mono);letter-spacing:.08em;color:var(--accent);text-transform:uppercase}
+h1{font-size:clamp(21px,3vw,28px);font-weight:700;letter-spacing:-.015em;margin:4px 0 0;text-wrap:balance}
+.sub{color:var(--muted);margin:6px 0 0;font-size:13.5px;line-height:1.55;max-width:72ch}
+.picker{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pickbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:40;background:var(--bg);border-bottom:1px solid var(--line);padding-block:8px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:41;background:var(--bg)}
+.picker select{font:600 15px var(--f-ui);padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:var(--raised);color:var(--ink);flex:0 1 420px;min-width:0}
+@media (max-width:600px){.picker select{flex:1 1 0}.picker .tag{display:none}}
+.tag{font:600 11.5px var(--f-mono);padding:4px 9px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+
+.layout{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding-block:10px 36px}
+@media (min-width:1050px){.layout{grid-template-columns:minmax(340px,460px) minmax(0,1fr)} .layout.wide{grid-template-columns:minmax(0,1fr)}}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;min-width:0}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.card-h h2{font-size:14.5px;margin:0;font-weight:700}
+.sch{background:#fff;border-radius:0 0 10px 10px;overflow:auto;max-height:70vh}
+.sch img{display:block;width:100%;min-width:320px;height:auto}
+.sch.big img{width:200%}
+.layout.wide .sch img{max-width:1400px;margin:0 auto}
+details.ops{border-top:1px solid var(--line)}
+details.ops summary{padding:10px 14px;cursor:pointer;font-weight:600;font-size:13.5px}
+details.ops ol{margin:0;padding:0 16px 14px 16px;list-style:none;font-size:12.8px;line-height:1.6;color:var(--ink)}
+details.ops li.h{font-weight:700;margin-top:6px}
+details.ops li.s{padding-left:14px;color:var(--muted)}
+
+.btn{font:500 13px var(--f-ui);padding:7px 11px;border:1px solid var(--line);background:var(--raised);color:var(--ink);border-radius:7px;cursor:pointer;white-space:nowrap;touch-action:manipulation}
+.btn:hover{border-color:var(--muted)}
+.btn:focus-visible,.sw:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.btn.armed{background:var(--err);color:#fff;border-color:transparent}
+.btn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg .btn{border:0;border-radius:0}
+.seg .btn+.btn{border-left:1px solid var(--line)}
+.seg .btn[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.toolbar{display:flex;flex-direction:column;gap:9px;padding:11px 14px;border-bottom:1px solid var(--line)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row .sp{flex:1}
+.swatches{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.swatches .lab{font-size:12px;color:var(--muted);margin-right:2px}
+.sw{display:inline-flex;align-items:center;gap:5px;padding:5px 8px 5px 6px;border:1px solid var(--line);border-radius:99px;background:var(--raised);color:var(--ink);font:500 12px var(--f-ui);cursor:pointer}
+.sw span{width:14px;height:14px;border-radius:50%;border:1px solid rgba(0,0,0,.25)}
+.sw[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.status{font-size:12.5px;color:var(--muted);min-height:1.4em;line-height:1.5}
+.status b{color:var(--ink)}
+.stats{font:500 12px var(--f-mono);color:var(--muted)}
+.stats b{color:var(--ink)}
+
+.board-wrap{position:relative;overflow:hidden;height:min(78vh,860px);background:var(--board);touch-action:none;overscroll-behavior:contain;cursor:grab}
+.board-wrap.panning{cursor:grabbing}
+@media (max-width:700px){.board-wrap{height:72vh}}
+.board-wrap svg{display:block;width:100%;height:100%;user-select:none;-webkit-user-select:none;touch-action:none}
+.zoom{position:absolute;left:8px;top:8px;z-index:3;display:flex;gap:4px;flex-wrap:wrap}
+.zoom .btn{padding:7px 11px;font-size:14px;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.bhint{position:absolute;right:8px;bottom:8px;z-index:3;font-size:11.5px;color:#fff;background:rgba(20,24,28,.62);padding:4px 8px;border-radius:6px;pointer-events:none;max-width:calc(100% - 16px)}
+.bstatus{position:absolute;left:8px;right:8px;bottom:8px;z-index:3;font-size:12.5px;line-height:1.45;color:#fff;background:rgba(20,24,28,.78);padding:6px 10px;border-radius:7px;pointer-events:none}
+.bstatus b{color:#ffd57a}
+#work.full .bhint{display:none}
+#work.full{position:fixed;inset:0;z-index:60;border-radius:0;border:0;display:flex;flex-direction:column;overflow:hidden;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+#work.full .board-wrap{flex:1 1 0;height:auto;min-height:320px}
+#work:not(.full) .bstatus{display:none}
+#work.full .toolbar .status{display:none}
+#work.full .toolbar{padding-block:8px;gap:6px}
+
+.simbar{padding:11px 14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.pbtn{font:600 13px var(--f-ui);padding:9px 13px;border-radius:999px;border:2px solid transparent;color:#fff;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+.pbtn.down{transform:translateY(1px);filter:brightness(.78);box-shadow:inset 0 2px 5px rgba(0,0,0,.35)}
+.readout{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font:500 12px var(--f-ui);padding:4px 9px;border-radius:99px;border:1px solid var(--line);background:var(--raised);color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+.chip i{width:9px;height:9px;border-radius:50%;background:var(--line)}
+.chip.on{color:var(--ink);border-color:var(--ink)}
+.fault{color:var(--err);font-size:13px;font-weight:600}
+.simnote{font-size:12px;color:var(--muted)}
+
+.nets{list-style:none;margin:0;padding:0;max-height:460px;overflow:auto}
+.nets .gh{padding:8px 14px 5px;font:600 11px var(--f-mono);letter-spacing:.06em;color:var(--muted);background:var(--surface);position:sticky;top:0;border-top:1px solid var(--line);z-index:1}
+.nets li.n{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 14px;border-top:1px solid var(--line);cursor:pointer;font-size:12.5px;line-height:1.45}
+.nets li.n:hover{background:var(--raised)}
+.nets li.n .why{grid-column:2/-1;color:var(--err);font-size:12px;line-height:1.6}
+.nets li.n .whyt{color:var(--muted)}
+.nets li.n.focus{background:var(--raised);box-shadow:inset 3px 0 0 var(--accent)}
+.nets .no{font:600 11px var(--f-mono);color:var(--muted)}
+.nets .path{min-width:0;overflow-wrap:anywhere}
+.pill{font-size:11px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);white-space:nowrap;color:var(--muted)}
+li.st-done .pill{color:var(--ok);border-color:currentColor}
+li.st-part .pill{color:var(--warn);border-color:currentColor}
+li.st-err .pill{color:var(--err);border-color:currentColor}
+
+.report{padding:0 14px 8px;border-top:1px solid var(--line);font-size:12.5px;line-height:1.5;max-height:min(200px,24vh);overflow:auto;background:var(--surface)}
+#work.full .report{max-height:18vh;flex:0 0 auto}
+.report h3{font-size:13px;margin:0 0 4px;position:sticky;top:0;background:var(--surface);padding:8px 0 4px;display:flex;align-items:center;gap:8px;z-index:1}
+.report h3 .rclose{margin-left:auto;padding:3px 10px;font-size:12px}
+.report p{margin:3px 0}
+.report ul{margin:2px 0 4px}
+.report ul{margin:4px 0 8px;padding-left:18px}
+.report .ok{color:var(--ok);font-weight:600}
+.report .bad{color:var(--err);font-weight:600}
+.steps{width:100%;border-collapse:collapse;font-size:12.5px}
+.steps td,.steps th{text-align:left;padding:6px;border-top:1px solid var(--line);vertical-align:top}
+.steps th{font-weight:600;color:var(--muted);font-size:11.5px}
+.tblwrap{overflow-x:auto}
+.note{font-size:12px;color:var(--muted);line-height:1.6;padding:0 2px 28px}
+
+/* board svg */
+.grain{fill:var(--board-grain)}
+.wood{fill:var(--board)}
+.seam{stroke:var(--board-grain);stroke-width:3}
+.plate-edge{fill:var(--plate-rim)}
+.xbox{fill:#c9ced2;stroke:#8f989f;stroke-width:2.5}
+.xbox-in{fill:#eef0f2;stroke:#a7afb6;stroke-width:1.5;stroke-dasharray:5 4}
+.xback{fill:#5d6770;font:700 11px var(--f-mono)}
+.cblk{fill:#f7f2e3;stroke:#6e5b2a;stroke-width:1.6}
+.cdiv{stroke:#6e5b2a;stroke-width:1.2;stroke-dasharray:3 3}
+.cblk-t{fill:#6e5b2a;font:700 10px var(--f-mono)}
+.cstem{stroke:#7b858e;stroke-width:6;stroke-linecap:round}
+.xname{fill:var(--ink);font:700 17px var(--f-ui)}
+.pe{fill:none;stroke:#23272b;stroke-width:46;stroke-linejoin:round;pointer-events:none;opacity:.94}
+.pe-hi{fill:none;stroke:#4a5056;stroke-width:8;stroke-dasharray:0;transform:translate(-9px,-9px);pointer-events:none;opacity:.6}
+.flex{fill:none;stroke:#e9ebec;stroke-width:46;stroke-linejoin:round;pointer-events:none;opacity:.95}
+.flex-rib{fill:none;stroke:#b8bec2;stroke-width:42;stroke-dasharray:3 7;pointer-events:none}
+.cable{fill:none;stroke:#1d2125;stroke-width:26;stroke-linecap:round;pointer-events:none}
+.saddle{fill:#b7bdc2;stroke:#7d868d;stroke-width:1.5;pointer-events:none}
+.jbox{fill:#a9b0b5;stroke:#6f787f;stroke-width:3;pointer-events:none}
+.jin{fill:#c3c9cd;stroke:#7d868d;stroke-width:2;pointer-events:none}
+.plate{fill:var(--plate);stroke:var(--board-grain);stroke-width:2}
+.pd{fill:var(--plate-dot)}
+.lbl{fill:var(--muted);font:600 13px var(--f-ui)}
+.lblb{fill:var(--ink);font:700 14px var(--f-ui)}
+.b-dark{fill:var(--dev)}
+.b-sock{fill:var(--sock)}
+.t-dark{fill:var(--dev-ink);font:600 11px var(--f-mono)}
+.t-dark-b{fill:var(--dev-ink);font:700 16px var(--f-mono)}
+.b-light{fill:var(--body);stroke:var(--body-edge);stroke-width:1.5}
+.t-light{fill:var(--body-ink);font:600 11px var(--f-mono)}
+.t-light-b{fill:var(--body-ink);font:700 15px var(--f-ui)}
+.relay{fill:#dfe6ea;fill-opacity:.12;stroke:#9aa7b1;stroke-width:1.2}
+.cell{fill:#3a434c}
+.glass{fill:#dfe9ef;stroke:#8fa2ad}
+.fil{stroke:#6b5a3a;stroke-width:1.4}
+.led{fill:#4b5359}
+.led.on{fill:#41d17d}
+.tog{fill:#e9ecef}
+.opbox{fill:var(--op);stroke:var(--plate-edge);stroke-width:1.5;stroke-dasharray:6 5}
+.lens{fill-opacity:.25;transition:fill-opacity .12s}
+.lens.on{fill-opacity:1;filter:url(#glow)}
+.face{cursor:default}
+.mode-test .face{cursor:pointer}
+.face.down{filter:brightness(.68)}
+.term{cursor:pointer}
+.term .hit{fill:transparent}
+.term .screw{fill:var(--brass);stroke:var(--brass-dk);stroke-width:1.5}
+.term .slot{stroke:var(--brass-dk);stroke-width:1.7}
+.term .ring{fill:none;stroke:transparent;stroke-width:3}
+.term:hover .screw{fill:#e4c370}
+.term.focus .ring{stroke:var(--ok)}
+.term.over .ring{stroke:var(--err)}
+.term.sel .ring{stroke:var(--accent);stroke-width:4}
+.term:focus{outline:none}
+.term:focus-visible .ring{stroke:var(--accent)}
+.mode-test .term{cursor:default}
+.tlab{fill:var(--dev-ink);font:600 10px var(--f-mono)}
+.tlab-l{fill:var(--body-ink);font:600 10px var(--f-mono)}
+.tlab-p{fill:var(--ink);font:600 10px var(--f-mono)}
+.wire{fill:none;stroke-width:3.8;stroke-linecap:round;stroke-linejoin:round}
+.halo{fill:none;stroke:var(--halo);stroke-width:5.6;stroke-linecap:round;stroke-linejoin:round;opacity:.7}
+.whit{fill:none;stroke:transparent;stroke-width:24;stroke-linecap:round}
+.mode-del .whit{cursor:pointer}
+.whit:hover{stroke:rgba(255,226,0,.42)}
+.whit:hover+.wire{stroke-dasharray:8 5}
+.pickhl{fill:none;stroke:#ffe600;stroke-width:17;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;filter:drop-shadow(0 0 5px #ff3b30)}
+.savest{font-size:12px;color:var(--muted,#6b7480);white-space:nowrap;align-self:center}
+.savest.ok{color:#1b8447}.savest.warn{color:#b35a00}
+.mode-test .whit{pointer-events:none}
+.wire,.halo{pointer-events:none}
+.mode-wire .whit{cursor:pointer}
+.wire.picked{stroke-width:6.5;stroke-dasharray:12 7}
+.delbtn{position:absolute;left:50%;transform:translateX(-50%);bottom:64px;z-index:6;font:700 15px var(--f-ui);padding:12px 20px;border-radius:99px;border:0;background:var(--err);color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.32);cursor:pointer;touch-action:manipulation;white-space:nowrap}
+.rubber{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-dasharray:6 5;pointer-events:none}
+.mbody{fill:var(--body);stroke:var(--body-edge);stroke-width:2}
+.fanb{fill:var(--dev)}
+.fan{transform-box:fill-box;transform-origin:center}
+.fan.run{animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.fan.run{animation-duration:4s}}
+.schwin{position:absolute;z-index:5;top:52px;right:10px;width:min(52%,680px);height:55%;min-width:220px;min-height:150px;background:#fff;border:1px solid #8f989f;border-radius:10px;box-shadow:0 8px 26px rgba(0,0,0,.3);display:flex;flex-direction:column;overflow:hidden;touch-action:none}
+@media (max-width:700px){.schwin{left:6px;right:6px;width:auto;height:44%}}
+.sw-h{display:flex;gap:4px;align-items:center;padding:5px 6px 5px 10px;background:#2a3138;color:#fff;cursor:move;font-size:13px;user-select:none;-webkit-user-select:none;touch-action:none}
+.sw-h b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.sw-h .btn{padding:4px 9px;font-size:13px}
+.sw-b{position:relative;flex:1;overflow:hidden;background:#fff;cursor:grab;touch-action:none}
+.sw-b img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none!important;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;pointer-events:none}
+.sw-grip{position:absolute;right:0;bottom:0;width:26px;height:26px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 55%,#8f989f 55%);touch-action:none}
+.sw-tip{position:absolute;left:8px;bottom:6px;font-size:11px;color:#56626e;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:4px;pointer-events:none}
+#zSch.on{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.sw-h{flex-wrap:wrap}
+#swMemo.on{background:#e2a03a;color:#1b1206;border-color:transparent}
+.memolay{position:absolute;inset:0;pointer-events:none;z-index:2}
+.memo{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;background:#fff3a3;color:#b00020;border:1.5px solid #d9a800;font:700 13px var(--f-mono);padding:1px 6px;border-radius:5px;white-space:nowrap;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.3);touch-action:manipulation}
+.memo.pin{font:700 12px var(--f-mono);padding:0 4px;border-radius:9px;background:#ffe14d;border-color:#c99700;min-width:18px;text-align:center}
+.pinbar{display:flex;flex-wrap:wrap;gap:3px;padding:5px 6px;background:#3a434c;align-items:center}
+.pinbar .lab{color:#dfe5ea;font-size:11.5px;margin-right:2px}
+.pinbar button{font:700 12.5px var(--f-mono);min-width:30px;padding:4px 6px;border-radius:5px;border:1px solid #6b757e;background:#eef0f2;color:#18202a;cursor:pointer;touch-action:manipulation}
+.pinbar button.on{background:#e2a03a;border-color:#e2a03a;color:#1b1206}
+.pinbar button.wide{font-family:var(--f-ui);font-weight:600}
+.memoed{position:absolute;z-index:3;display:flex;gap:4px;align-items:center;background:#2a3138;padding:5px;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+.memoed input{width:140px;font:600 14px var(--f-mono);padding:5px 7px;border-radius:5px;border:1px solid #8f989f;background:#fff;color:#111}
+.memoed .btn{padding:4px 9px}
+#swPq.on{background:#2d63c8;color:#fff;border-color:transparent}
+.pqlay{position:absolute;inset:0;pointer-events:none;z-index:2;--d:22px}
+.pqc{position:absolute;width:var(--d);height:var(--d);margin:calc(var(--d)/-2) 0 0 calc(var(--d)/-2);border-radius:50%;border:1.6px dashed #2d63c8;background:rgba(255,255,255,.92);pointer-events:auto;padding:0;cursor:pointer;font:900 calc(var(--d)*.72)/1 'Arial Black','Malgun Gothic',system-ui,sans-serif;color:#0a2a9e;-webkit-text-stroke:.3px #0a2a9e;display:flex;align-items:center;justify-content:center;letter-spacing:-.04em}
+.pqc:empty{background:rgba(255,255,255,.08)}
+.pqc:hover{background:rgba(45,99,200,.12)}
+.pqc.sel{border:2.6px solid #2d63c8;background:rgba(45,99,200,.18);box-shadow:0 0 0 3px rgba(45,99,200,.25)}
+.pqc.ok{border:2px solid #1b8447;color:#0b5a2b;-webkit-text-stroke-color:#0b5a2b;background:rgba(27,132,71,.12)}
+.pqc.bad{border:2px solid #d13b2e;color:#a01a10;-webkit-text-stroke-color:#a01a10;background:rgba(209,59,46,.12)}
+.pqc.ans{border:2px solid #d9822b;color:#8a4300;-webkit-text-stroke-color:#8a4300;background:rgba(255,240,220,.85)}
+.pqpad{flex:none;background:#1e252e;color:#e6ebf0;padding:6px 8px 8px;display:flex;flex-direction:column;gap:6px;border-top:1px solid #0f1419}
+.pqtop{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;line-height:1.3;min-height:16px}
+.pqtop b{color:#fff}
+#pqScore{font-weight:700;color:#ffd57a;white-space:nowrap}
+#pqScore.all{color:#7ee2a2}
+.pqkeys{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:4px}
+@media (max-width:700px){.pqkeys{grid-template-columns:repeat(7,minmax(0,1fr))}}
+.pqkeys button,.pqact button{background:#2a333e;border:1px solid #3a4552;border-radius:6px;color:#4d86ff;height:32px;cursor:pointer;padding:0}
+.pqkeys button{font:900 17px/1 'Arial Black','Malgun Gothic',system-ui,sans-serif;color:#8db4ff}
+.pqkeys button.del{font-family:inherit;font-size:12.5px;font-weight:700;color:#c9d2db;white-space:nowrap}
+.pqkeys button:hover,.pqact button:hover{background:#34404d}
+.pqkeys button:active{transform:translateY(1px)}
+.pqact{display:grid;grid-template-columns:2fr 1fr 1fr;gap:5px;margin-right:18px}
+.pqact button{color:#e6ebf0;font-weight:700;font-size:13px;height:32px}
+.pqact button.main{background:#eef1f4;color:#16202b;border-color:transparent}
+.pqact button.main:hover{background:#fff}
+.pqact button.on{background:#d9822b;color:#fff;border-color:transparent}
+.schwin.pqm .sw-tip{display:none}
+.laywin{right:auto;left:10px;top:52px;width:min(46%,600px);height:62%;z-index:6}
+.laywin.max{left:0!important;top:0!important;width:100%!important;height:100%!important;border-radius:0}
+.lw-b{position:relative;flex:1;overflow:hidden;background:#fff;touch-action:none;cursor:grab}
+.lw-b img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;user-select:none;-webkit-user-select:none;pointer-events:none}
+.laywin [data-lt].on{background:#e2a03a;color:#1b1206;border-color:transparent}
+.laybtn[aria-pressed="true"]{background:#e2a03a;color:#1b1206;border-color:transparent}
+.pqhelp{font-size:11px;color:#94a1ae}
+
+.schwin.max{top:0!important;left:0!important;right:0!important;bottom:0!important;width:auto!important;height:auto!important;border-radius:0;z-index:7}
+.schwin.max .sw-grip{display:none}
+.swtab{position:absolute;right:10px;bottom:64px;z-index:6;font:700 15px var(--f-ui);padding:12px 18px;border-radius:99px;border:0;background:var(--accent);color:var(--accent-ink);box-shadow:0 4px 14px rgba(0,0,0,.32);cursor:pointer;touch-action:manipulation}
+.swtab:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+</style>
+</head>
+<body>
+
+
+<header class="top"><div class="wrap">
+  <div class="eyebrow">전기기능사 실기 · 공개도면 1~18</div>
+  <h1>전기기능사 배선 실습판</h1>
+  <p class="sub">공개도면을 고르고 왼쪽 시퀀스 회로도를 보면서 제어판 소켓 번호대로 단자를 이어 보세요. 제어판 밖 기구(전원·전동기·조작반·TB4)는 시험처럼 TB5·TB6 단자대를 거쳐야 합니다. 배선이 끝나면 동작 시험에서 MCCB를 올려 실제로 돌아가는지 확인할 수 있습니다.</p>
+</div></header>
+<div class="pickbar"><div class="wrap picker">
+    <button class="btn" id="prev" aria-label="이전 도면">◀</button>
+    <select id="pick" aria-label="공개도면 선택"></select>
+    <button class="btn" id="next" aria-label="다음 도면">▶</button>
+    <span class="tag" id="grpTag"></span>
+</div></div>
+
+<main class="wrap"><div class="layout" id="layout">
+  <div class="col">
+    <section class="card">
+      <div class="card-h"><h2 id="schTitle">시퀀스 회로도</h2>
+        <div class="row"><button class="btn" id="imgZoom">확대</button><button class="btn" id="wideBtn">크게 보기</button></div></div>
+      <div class="sch" id="sch"><img id="schImg" alt="공개도면 시퀀스 회로도"></div>
+      <details class="ops"><summary>동작 사항 보기</summary><ol id="ops"></ol></details>
+    </section>
+    <section class="card">
+      <div class="card-h"><h2>배선 진행</h2><span class="stats" id="stats"></span></div>
+      <ul class="nets" id="nets"></ul>
+    </section>
+  </div>
+
+  <section class="card" id="work">
+    <div class="toolbar">
+      <div class="row">
+        <div class="seg" role="group" aria-label="작업 모드">
+          <button class="btn" data-mode="wire" aria-pressed="true">배선</button>
+          <button class="btn" data-mode="del" aria-pressed="false">선 삭제</button>
+          <button class="btn" data-mode="test" aria-pressed="false">동작 시험</button>
+        </div>
+        <button class="btn laybtn" id="layBtn" aria-pressed="false">배치도 보기</button>
+        <span class="sp"></span>
+        <span class="savest" id="saveSt" aria-live="polite"></span><button class="btn" id="saveBtn">저장</button><button class="btn" id="undo">되돌리기</button>
+        <button class="btn primary" id="check">배선 검사</button>
+      </div>
+      <div class="row" id="wireRow">
+        <div class="swatches" id="swatches"></div>
+        <span class="sp"></span>
+        <button class="btn" id="answer">모범 배선 채우기</button>
+        <button class="btn" id="clear">전체 지우기</button>
+      </div>
+      <div class="status" id="status"></div>
+    </div>
+    <div class="board-wrap" id="boardWrap">
+      <div class="zoom"><button class="btn" id="zOut" aria-label="축소">−</button><button class="btn" id="zFit">전체</button><button class="btn" id="zPanel">제어판</button><button class="btn" id="zIn" aria-label="확대">+</button><button class="btn" id="zFull">전체 화면</button><button class="btn" id="zSch">회로도</button></div>
+      <div id="board" style="width:100%;height:100%"></div>
+      <div class="bhint" id="bhint">끌어서 이동 · 두 손가락이나 휠로 확대</div>
+      <div class="bstatus" id="bstatus"></div>
+      <div class="schwin" id="schWin" hidden>
+        <div class="sw-h" id="swHead"><b id="swTitle">회로도</b><button class="btn" id="swPq">핀번호 적기</button><button class="btn" id="swMemo">메모</button><button class="btn" id="swMinus" aria-label="회로도 축소">−</button><button class="btn" id="swPlus" aria-label="회로도 확대">+</button><button class="btn" id="swFitB">맞춤</button><button class="btn" id="swSize">크기</button><button class="btn" id="swMax">전체</button><button class="btn" id="swClose" aria-label="회로도 접기">접기</button></div>
+        <div class="pinbar" id="pinBar" hidden></div>
+        <div class="sw-b" id="swBody"><img id="swImg" alt="시퀀스 회로도" draggable="false"><div class="memolay" id="swNotes"></div><div class="pqlay" id="pqLay" hidden></div><div class="memoed" id="memoEd" hidden><input id="memoIn" type="text" inputmode="text" maxlength="30" placeholder="예: X1-3, MC1 A1" autocomplete="off"><button class="btn" id="memoOk">저장</button><button class="btn" id="memoDel">삭제</button></div><span class="sw-tip">끌어서 이동 · 두 손가락/휠로 확대 · 제목줄을 끌면 창 이동</span></div>
+        <div class="pqpad" id="pqPad" hidden>
+          <div class="pqtop"><span id="pqSelL">회로도의 점선 원을 누르고 핀번호를 고르세요</span><span id="pqScore"></span></div>
+          <div class="pqkeys" id="pqKeys"></div>
+          <div class="pqact"><button type="button" class="main" id="pqCheck">채점하기</button><button type="button" id="pqAns">정답 보기</button><button type="button" id="pqClear">지우기</button></div>
+        </div>
+        <div class="sw-grip" id="swGrip" aria-hidden="true"></div>
+      </div>
+      <div class="schwin laywin" id="layWin" hidden>
+          <div class="sw-h" id="lwHead"><b id="lwTitle">배치도</b><button class="btn" data-lt="a">배관·기구</button><button class="btn" data-lt="b">제어판</button><button class="btn" id="lwMinus">−</button><button class="btn" id="lwPlus">+</button><button class="btn" id="lwFit">맞춤</button><button class="btn" id="lwMax">크게</button><button class="btn" id="lwClose">닫기</button></div>
+          <div class="sw-b lw-b" id="lwBody"><img id="lwImg" alt="배치도" draggable="false"></div>
+          <div class="sw-grip" id="lwGrip"></div>
+        </div>
+        <button class="swtab" id="swTab" hidden>회로도 보기</button>
+      <button class="delbtn" id="delBtn" hidden>선택한 선 삭제</button>
+    </div>
+    <div class="simbar" id="simbar" hidden>
+      <div class="row" id="simBtns"></div>
+      <div class="readout" id="readout"></div>
+      <div class="fault" id="fault"></div>
+      <div class="simnote">시험용 설정: 타이머 <span id="tset"></span>초, 플리커릴레이 3초 간격. 실제 시험장의 설정값과는 다를 수 있습니다.</div>
+    </div>
+    <div class="report" id="report" hidden></div>
+  </section>
+</div>
+<p class="note">회로도 이미지와 동작 사항은 올려 주신 2025년 공개문제(한국산업인력공단) 원본이고, 소켓 핀 배정은 문제지의 ‘기구의 내부 결선도’를 따랐습니다. 같은 기능의 접점이 둘 이상인 경우(예: 릴레이 a접점 1-3과 8-6)는 어느 쪽을 써도 동작은 같으므로, ‘배선 검사’가 모범 배선과 다르다고 하더라도 ‘동작 자동 검사’를 통과하면 회로는 맞게 구성된 것입니다. 배관·새들·전선 길이 같은 외관 작업은 이 실습판에서 다루지 않습니다.</p>
+</main>
+
+<script>
+(()=>{
+const OPS={"1": ["가) MCCB를 통해 전원을 투입하면, 전자식과전류계전기 EOCR에 전원이 공급된다.", "나) 자동 운전 동작 사항", "(1) 셀렉터 스위치 SS를 A(자동) 위치에 놓으면 플로트레스 스위치 FLS에 전원이 공급되고, 플로트레스 스위치 FLS의 수위 감지가 동작되면, 릴레이 X, 전자접촉기 MC1가 여자되어, 전동기 M1이 회전하고 램프 RL이 점등된다.", "(2) 전동기가 운전하는 중 플로트레스 스위치 FLS의 수위 감지가 해제되거나 셀렉터 스위치 SS를 M(수동) 위치에 놓으면, 제어회로 및 전동기의 동작은 모두 정지된다.", "다) 수동 운전 동작 사항", "(1) 셀렉터 스위치 SS를 M(수동) 위치에 놓은 상태에서, 푸시버튼 스위치 PB1을 누르면, 타이머 T, 전자접촉기 MC1이 여자되어, 전동기 M1이 회전하고 램프 RL이 점등된다.", "(2) 타이머 T의 설정시간 t초 후, 전자접촉기 MC2가 여자되어, 전동기 M2가 회전하고 램프 GL이 점등된다.", "(3) 전동기가 운전하는 중 푸시버튼 스위치 PB0를 누르거나 셀렉터 스위치 SS를 A(자동) 위치에 놓으면, 제어회로 및 전동기 동작은 모두 정지된다.", "라) EOCR 동작 사항", "(1) 전동기가 운전하는 중 전동기의 과부하로 과전류가 흐르면, 전자식과전류계전기 EOCR이 동작되어 전동기는 정지하고, 플리커릴레이 FR이 여자되고, 부저 BZ가 동작된다.", "(2) 플리커릴레이 FR의 설정시간 간격으로 부저 BZ와 램프 YL이 교대로 동작된다.", "(3) 전자식과전류계전기 EOCR을 리셋(RESET)하면 제어회로는 초기 상태로 복귀된다."], "2": ["가) MCCB를 통해 전원을 투입하면, 전자식과전류계전기 EOCR에 전원이 공급된다.", "나) 자동 운전 동작 사항", "(1) 셀렉터 스위치 SS를 A(자동) 위치에 놓으면 플로트레스 스위치 FLS에 전원이 공급되고, 플로트레스 스위치 FLS의 수위 감지가 동작되면, 릴레이 X, 타이머 T가 여자된다.", "(2) 타이머 T의 설정시간 t초 후에, 플리커릴레이 FR, 전자접촉기 MC1이 여자되어, 전동기 M1이 회전하고 램프 RL이 점등된다.", "(3) 플리커릴레이 FR의 설정시간 간격으로 전자접촉기 MC1과 MC2가 교대로 여자되어, 전동기 M1과 M2가 교대로 회전하고 램프 RL과 GL이 교대로 점등된다.", "(4) 전동기가 운전하는 중 플로트레스 스위치 FLS의 수위 감지가 해제되거나 셀렉터 스위치 SS를 M(수동) 위치에 놓으면, 제어회로 및 전동기의 동작은 모두 정지된다.", "다) 수동 운전 동작 사항", "(1) 셀렉터 스위치 SS를 M(수동) 위치에 놓은 상태에서, 푸시버튼 스위치 PB1을 누르면, 릴레이 X, 타이머 T가 여자된다.", "(2) 타이머 T의 설정시간 t초 후, 플리커릴레이 FR, 전자접촉기 MC1이 여자되어, 전동기 M1이 회전하고 램프 RL이 점등된다.", "(3) 플리커릴레이 FR의 설정시간 간격으로 전자접촉기 MC1과 MC2가 교대로 여자되어, 전동기 M1과 M2가 교대로 회전하고 램프 RL과 GL이 교대로 점등된다.", "(4) 전동기가 운전하는 중 푸시버튼 스위치 PB0를 누르거나 셀렉터 스위치 SS를 A(자동) 위치에 놓으면, 제어회로 및 전동기의 동작은 모두 정지된다.", "라) EOCR 동작 사항", "(1) 전동기가 운전하는 중 전동기의 과부하로 과전류가 흐르면, 전자식과전류계전기 EOCR이 동작되어 전동기는 정지하고, 부저 BZ가 동작되고, 램프 YL이 점등된다.", "(2) 전자식과전류계전기 EOCR을 리셋(RESET)하면 제어회로는 초기 상태로 복귀된다."], "3": ["가) MCCB를 통해 전원을 투입하면, 전자식과전류계전기 EOCR에 전원이 공급된다.", "나) 자동 운전 동작 사항", "(1) 셀렉터 스위치 SS를 A(자동) 위치에 놓으면 플로트레스 스위치 FLS에 전원이 공급되고, 플로트레스 스위치 FLS의 수위 감지가 동작되면, 플리커릴레이 FR, 전자접촉기 MC1이 여자되어, 전동기 M1이 회전하고 램프 RL이 점등된다.", "(2) 플리커릴레이 FR의 설정시간 간격으로 전자접촉기 MC1과 MC2가 교대로 여자되어, 전동기 M1과 M2가 교대로 회전하고 램프 RL과 GL이 교대로 점등된다.", "(3) 전동기가 운전하는 중 플로트레스 스위치 FLS의 수위 감지가 해제되거나 셀렉터 스위치 SS를 M(수동) 위치에 놓으면, 제어회로 및 전동기의 동작은 모두 정지된다.", "다) 수동 운전 동작 사항", "(1) 셀렉터 스위치 SS를 M(수동) 위치에 놓은 상태에서, 푸시버튼 스위치 PB1을 누르면, 타이머 T가 여자된다.", "(2) 타이머 T의 설정시간 t초 후, 릴레이 X, 플리커릴레이 FR, 전자접촉기 MC1이 여자되어, 전동기 M1이 회전하고 램프 RL이 점등된다.", "(3) 플리커릴레이 FR의 설정시간 간격으로 전자접촉기 MC1과 MC2가 교대로 여자되어, 전동기 M1과 M2가 교대로 회전하고 램프 RL과 GL이 교대로 점등된다.", "(4) 전동기가 운전하는 중 푸시버튼 스위치 PB0를 누르거나 셀렉터 스위치 SS를 A(자동) 위치에 놓으면, 제어회로 및 전동기의 동작은 모두 정지된다.", "라) EOCR 동작 사항", "(1) 전동기가 운전하는 중 전동기의 과부하로 과전류가 흐르면, 전자식과전류계전기 EOCR이 동작되어 전동기는 정지하고, 부저 BZ가 동작되고, 램프 YL이 점등된다.", "(2) 전자식과전류계전기 EOCR을 리셋(RESET)하면 제어회로는 초기 상태로 복귀된다."], "4": ["가) MCCB를 통해 전원을 투입하면, 전자식과전류계전기 EOCR에 전원이 공급된다.", "나) 초기 운전 조건: 타이머 T의 설정시간은 플리커릴레이 FR의 설정시간 보다 작아야 한다(즉, 타이머 설정시간 < 플리커릴레이 설정시간).", "다) 자동 운전 동작 사항", "(1) 셀렉터 스위치 SS를 A(자동) 위치에 놓으면 플로트레스 스위치 FLS에 전원이 공급되고, 플로트레스 스위치 FLS의 수위 감지가 동작되면, 릴레이 X, 플리커릴레이 FR이 여자된다.", "(2) 플리커릴레이 FR의 설정시간 간격으로 전자접촉기 MC1과 전자접촉기 MC2, 타이머 T가 교대로 여자되고, 타이머 T의 설정시간 t초 후, 전자접촉기 MC2가 소자된다. 아래의 ① → ② → ③의 순으로 계속 반복 동작한다.", "① 전동기 M1이 회전, M2가 정지하고 램프 RL이 점등, GL이 소등", "② 전동기 M1이 정지, M2가 회전하고 램프 RL이 소등, GL이 점등", "③ 전동기 M1과 M2가 정지하고 램프 RL과 GL이 소등", "(3) 전동기가 운전하는 중 플로트레스 스위치 FLS의 수위 감지가 해제되거나 셀렉터 스위치 SS를 M(수동) 위치에 놓으면, 제어회로 및 전동기의 동작은 모두 정지된다.", "라) 수동 운전 동작 사항", "(1) 셀렉터 스위치 SS를 M(수동) 위치에 놓은 상태에서, 푸시버튼 스위치 PB1을 누르면, 릴레이 X, 플리커릴레이 FR이 여자된다.", "(2) 자동 운전 동작 사항 다)의 (2)와 같다.", "(3) 전동기가 운전하는 중 푸시버튼 스위치 PB0를 누르거나 셀렉터 스위치 SS를 A(자동) 위치에 놓으면, 제어회로 및 전동기의 동작은 모두 정지된다.", "마) EOCR 동작 사항", "(1) 전동기가 운전하는 중 전동기의 과부하로 과전류가 흐르면, 전자식과전류계전기 EOCR이 동작되어 전동기는 정지하고, 부저 BZ가 동작되고, 램프 YL이 점등된다.", "(2) 전자식과전류계전기 EOCR을 리셋(RESET)하면 제어회로는 초기 상태로 복귀된다."], "5": ["가) MCCB를 통해 전원을 투입하면, 전자식과전류계전기 EOCR에 전원이 공급된다.", "나) 자동 운전 동작 사항", "(1) 셀렉터 스위치 SS를 A(자동) 위치에 놓으면 플로트레스 스위치 FLS에 전원이 공급되고, 플로트레스 스위치 FLS의 수위 감지가 동작되면, 타이머 T, 릴레이 X, 플리커릴레이 FR이 여자되고, 플리커릴레이 FR의 설정시간 간격으로 전자접촉기 MC1과 MC2가 교대로 여자되어 전동기 M1, 램프 RL과 전동기 M2, 램프 GL이 교대로 동작한다.", "(2) 타이머 T의 설정시간 t초 후, 플리커릴레이 FR이 소자되고, 전자접촉기 MC1, MC2가 여자되어, 전동기 M1, M2가 회전하고 램프 RL, GL이 점등된다.", "(3) 전동기가 운전하는 중 플로트레스 스위치 FLS의 수위 감지가 해제되거나 셀렉터 스위치 SS를 M(수동) 위치에 놓으면, 제어회로 및 전동기의 동작은 모두 정지된다.", "다) 수동 운전 동작 사항", "(1) 셀렉터 스위치 SS를 M(수동) 위치에 놓은 상태에서, 푸시버튼 스위치 PB1을 누르면, 타이머 T, 릴레이 X, 플리커릴레이 FR이 여자되고, 플리커릴레이 FR의 설정시간 간격으로 전자접촉기 MC1과 MC2가 교대로 여자되어 전동기 M1, 램프 RL과 전동기 M2, 램프 GL이 교대로 동작한다.", "(2) 자동 운전 동작 사항 나)의 (2)와 같다.", "(3) 전동기가 운전하는 중 푸시버튼 스위치 PB0를 누르거나 셀렉터 스위치 SS를 A(자동) 위치에 놓으면, 제어회로 및 전동기의 동작은 모두 정지된다.", "라) EOCR 동작 사항", "(1) 전동기가 운전하는 중 전동기의 과부하로 과전류가 흐르면, 전자식과전류계전기 EOCR이 동작되어 전동기는 정지하고, 부저 BZ가 동작되고, 램프 YL이 점등된다.", "(2) 전자식과전류계전기 EOCR을 리셋(RESET)하면 제어회로는 초기 상태로 복귀된다."], "6": ["가) MCCB를 통해 전원을 투입하면, 전자식과전류계전기 EOCR에 전원이 공급된다.", "나) 자동 운전 동작 사항", "(1) 셀렉터 스위치 SS를 A(자동) 위치에 놓으면 플로트레스 스위치 FLS에 전원이 공급되고, 플로트레스 스위치 FLS의 수위 감지가 동작되면, 릴레이 X, MC1, MC2가 여자되어, 전동기 M1, M2가 회전하고 램프 RL, GL이 점등된다.", "(2) 전동기가 운전하는 중 플로트레스 스위치 FLS의 수위 감지가 해제되거나 셀렉터 스위치 SS를 M(수동) 위치에 놓으면, 제어회로 및 전동기의 동작은 모두 정지된다.", "다) 수동 운전 동작 사항", "(1) 셀렉터 스위치 SS를 M(수동) 위치에 놓은 상태에서, 푸시버튼 스위치 PB1을 누르면, 타이머 T, MC1, MC2가 여자되어, 전동기 M1, M2가 회전하고 램프 RL, GL이 점등된다.", "(2) 타이머 T의 설정시간 t초 후, 전자접촉기 MC2가 소자되어, 전동기 M2가 정지하고 램프 GL이 소등되며, 플리커릴레이 FR이 여자되고, 플리커릴레이 FR의 설정시간 간격으로 전자접촉기 MC1과 MC2가 교대로 여자되어 전동기 M1, 램프 RL과 전동기 M2, 램프 GL이 교대로 동작한다.", "(3) 전동기가 운전하는 중 푸시버튼 스위치 PB0를 누르거나 셀렉터 스위치 SS를 A(자동) 위치에 놓으면, 제어회로 및 전동기의 동작은 모두 정지된다.", "라) EOCR 동작 사항", "(1) 전동기가 운전하는 중 전동기의 과부하로 과전류가 흐르면, 전자식과전류계전기 EOCR이 동작되어 전동기는 정지하고, 부저 BZ가 동작되고, 램프 YL이 점등된다.", "(2) 전자식과전류계전기 EOCR을 리셋(RESET)하면 제어회로는 초기 상태로 복귀된다."], "7": ["가) MCCB를 통해 전원을 투입하면, 전자식과전류계전기 EOCR에 전원이 공급된다.", "나) 초기 운전 조건: 타이머 T의 설정시간은 플리커릴레이 FR의 설정시간 보다 작아야 한다(즉, 타이머 설정시간 < 플리커릴레이 설정시간).", "다) 자동 운전 동작 사항", "(1) 셀렉터 스위치 SS를 A(자동) 위치에 놓으면 플로트레스 스위치 FLS에 전원이 공급되고, 플로트레스 스위치 FLS의 수위 감지가 동작되면, 릴레이 X, 플리커릴레이 FR, 타이머 T, 전자접촉기 MC1이 여자되어, 전동기 M1이 회전하고 램프 RL이 점등된다.", "(2) 플리커릴레이 FR의 설정시간 동안 타이머 T, 전자접촉기 MC1이 여자되고, 타이머 T의 설정시간 t초 후, 전자접촉기 MC1이 소자되고, 전자접촉기 MC2가 여자된다. 아래의 ① → ② → ③의 순으로 계속 반복 동작한다.", "① 전동기 M1이 회전하고 램프 RL이 점등", "② 전동기 M1이 정지, M2가 회전하고 램프 RL이 소등, GL이 점등", "③ 전동기 M1과 M2가 정지하고 램프 RL과 GL이 소등", "(3) 전동기가 운전하는 중 플로트레스 스위치 FLS의 수위 감지가 해제되거나 셀렉터 스위치 SS를 M(수동) 위치에 놓으면, 제어회로 및 전동기의 동작은 모두 정지된다.", "라) 수동 운전 동작 사항", "(1) 셀렉터 스위치 SS를 M(수동) 위치에 놓은 상태에서, 푸시버튼 스위치 PB1을 누르면, 릴레이 X, 플리커릴레이 FR, 타이머 T, 전자접촉기 MC1이 여자되어, 전동기 M1이 회전하고 램프 RL이 점등된다.", "(2) 자동 운전 동작 사항 다)의 (2)와 같다.", "(3) 전동기가 운전하는 중 푸시버튼 스위치 PB0를 누르거나 셀렉터 스위치 SS를 A(자동) 위치에 놓으면, 제어회로 및 전동기의 동작은 모두 정지된다.", "마) EOCR 동작 사항", "(1) 전동기가 운전하는 중 전동기의 과부하로 과전류가 흐르면, 전자식과전류계전기 EOCR이 동작되어 전동기는 정지하고, 부저 BZ가 동작되고, 램프 YL이 점등된다.", "(2) 전자식과전류계전기 EOCR을 리셋(RESET)하면 제어회로는 초기 상태로 복귀된다."], "8": ["가) MCCB를 통해 전원을 투입하면, 전자식과전류계전기 EOCR에 전원이 공급된다.", "나) 자동 운전 동작 사항", "(1) 셀렉터 스위치 SS를 A(자동) 위치에 놓으면 플로트레스 스위치 FLS에 전원이 공급되고, 플로트레스 스위치 FLS의 수위 감지가 동작되면, 플리커릴레이 FR, 릴레이 X, 전자접촉기 MC1, MC2가 여자되어, 전동기 M1, M2가 회전하고 램프 RL, GL, YL이 점등된다.", "(2) 플리커릴레이 FR의 설정시간 간격으로 램프 YL이 점멸된다.", "(3) 전동기가 운전하는 중 플로트레스 스위치 FLS의 수위 감지가 해제되거나 셀렉터 스위치 SS를 M(수동) 위치에 놓으면, 제어회로 및 전동기의 동작은 모두 정지된다.", "다) 수동 운전 동작 사항", "(1) 셀렉터 스위치 SS를 M(수동) 위치에 놓은 상태에서, 푸시버튼 스위치 PB1을 누르면, 타이머 T, 전자접촉기 MC1, MC2가 여자되어, 전동기 M1, M2가 회전하고 램프 RL, GL이 점등된다.", "(2) 타이머 T의 설정시간 t초 후, 전자접촉기 MC1, MC2가 소자되어, 전동기 M1, M2가 정지하고 램프 RL, GL이 소등된다.", "(3) 전동기가 운전하는 중 또는 타이머에 의해 정지된 상태에서 푸시버튼 스위치 PB0를 누르거나 셀렉터 스위치 SS를 A(자동) 위치에 놓으면, 제어회로 및 전동기의 동작은 모두 정지된다.", "라) EOCR 동작 사항", "(1) 전동기가 운전하는 중 전동기의 과부하로 과전류가 흐르면, 전자식과전류계전기 EOCR이 동작되어 전동기는 정지하고, 부저 BZ가 동작된다.", "(2) 전자식과전류계전기 EOCR을 리셋(RESET)하면 제어회로는 초기 상태로 복귀된다."], "9": ["가) MCCB를 통해 전원을 투입하면, 전자식과전류계전기 EOCR에 전원이 공급된다.", "나) 자동 운전 동작 사항", "(1) 셀렉터 스위치 SS를 A(자동) 위치에 놓으면 플로트레스 스위치 FLS에 전원이 공급되고, 플로트레스 스위치 FLS의 수위 감지가 동작되면, 전자접촉기 MC1이 여자되어, 전동기 M1이 회전하고 램프 RL이 점등된다.", "(2) 전동기가 운전하는 중 플로트레스 스위치 FLS의 수위 감지가 해제되거나 셀렉터 스위치 SS를 M(수동) 위치에 놓으면, 제어회로 및 전동기 M1은 정지된다.", "다) 수동 운전 동작 사항", "(1) 셀렉터 스위치 SS를 M(수동) 위치에 놓은 상태에서, 푸시버튼 스위치 PB1을 누르면, 릴레이 X, 타이머 T, 전자접촉기 MC1이 여자되어, 전동기 M1이 회전하고 램프 RL이 점등된다.", "(2) 타이머 T의 설정시간 t초 후, 전자접촉기 MC2가 여자되어, 전동기 M2가 회전하고 램프 GL이 점등된다.", "(3) 전동기가 운전하는 중 푸시버튼 스위치 PB0를 누르거나 셀렉터 스위치 SS를 A(자동) 위치에 놓으면, 제어회로 및 전동기의 동작은 모두 정지된다.", "라) EOCR 동작 사항", "(1) 전동기가 운전하는 중 전동기의 과부하로 과전류가 흐르면, 전자식과전류계전기 EOCR이 동작되어 전동기는 정지하고, 플리커릴레이 FR이 여자되고, 부저 BZ가 동작된다.", "(2) 플리커릴레이 FR의 설정시간 간격으로 부저 BZ와 램프 YL이 교대로 동작된다.", "(3) 전자식과전류계전기 EOCR을 리셋(RESET)하면 제어회로는 초기 상태로 복귀된다."], "10": ["가) MCCB를 통해 전원을 투입하면, 전자식과전류계전기 EOCR에 전원이 공급된다.", "나) 푸시버튼 스위치 PB1 동작 사항", "(1) 푸시버튼 스위치 PB1을 누르면, 릴레이 X1이 여자되어, 램프 WL이 점등된다.", "(2) 릴레이 X1이 여자된 상태에서 리밋스위치 LS1이 감지되면, 타이머 T1이 여자된다.", "(3) 타이머 T1의 설정시간 t1초 후, 전자접촉기 MC1이 여자되어, 전동기 M1이 회전하고, 램프 RL이 점등, 램프 WL이 소등된다.", "(4) 전동기 M1이 회전하는 중, 리밋스위치 LS1의 감지가 해제되면, 타이머 T1, 전자접촉기 MC1이 소자되어, 전동기 M1은 정지하고 램프 RL은 소등, 램프 WL은 점등된다.", "다) 푸시버튼 스위치 PB2 동작 사항", "(1) 푸시버튼 스위치 PB2를 누르면, 릴레이 X2가 여자되어, 램프 WL이 점등된다.", "(2) 릴레이 X2가 여자된 상태에서 리밋스위치 LS2가 감지되면, 타이머 T2가 여자된다.", "(3) 타이머 T2의 설정시간 t2초 후, 전자접촉기 MC2가 여자되어, 전동기 M2가 회전하고, 램프 GL이 점등, 램프 WL이 소등된다.", "(4) 전동기 M2가 회전하는 중, 리밋스위치 LS2의 감지가 해제되면, 타이머 T2, 전자접촉기 MC2가 소자되어, 전동기 M2는 정지하고 램프 GL은 소등, 램프 WL은 점등된다.", "라) 제어회로가 동작하는 중 푸시버튼 스위치 PB0를 누르면, 제어회로 및 전동기 동작은 모두 정지된다.", "마) EOCR 동작 사항", "(1) 전동기가 운전하는 중 전동기의 과부하로 과전류가 흐르면, 전자식과전류계전기 EOCR이 동작되어 전동기는 정지하고, 램프 YL이 점등된다.", "(2) 전자식과전류계전기 EOCR을 리셋(RESET)하면 제어회로는 초기 상태로 복귀된다."], "11": ["가) MCCB를 통해 전원을 투입하면, 전자식과전류계전기 EOCR에 전원이 공급된다.", "나) 푸시버튼 스위치 PB1 동작 사항", "(1) 푸시버튼 스위치 PB1을 누르면, 릴레이 X1, 타이머 T1이 여자되어 램프 WL이 점등되고, 타이머 T1의 설정시간 t1초 이상 푸시버튼 스위치 PB1을 누르고 있어야 타이머 T1에 의해 회로가 자기유지된다. (이때, 타이머 T2, 릴레이 X2가 소자된다.)", "(2) 릴레이 X1이 여자된 상태에서 리밋스위치 LS1이 감지되면, 전자접촉기 MC1이 여자되어, 전동기 M1이 회전하고, 램프 RL이 점등, 램프 WL이 소등된다.", "(3) 전동기 M1이 회전하는 중, 리밋스위치 LS1의 감지가 해제되면, 전자접촉기 MC1이 소자되어, 전동기 M1은 정지하고, 램프 RL은 소등, 램프 WL은 점등된다.", "다) 푸시버튼 스위치 PB2 동작 사항", "(1) 푸시버튼 스위치 PB2를 누르면, 릴레이 X2, 타이머 T2가 여자되며 램프 WL이 점등되고, 타이머 T2의 설정시간 t2초 이상 푸시버튼 스위치 PB2를 누르고 있어야 타이머 T2에 의해 회로가 자기유지된다. (이때, 타이머 T1, 릴레이 X1이 소자된다.)", "(2) 릴레이 X2가 여자된 상태에서 리밋스위치 LS2가 감지되면, 전자접촉기 MC2가 여자되어, 전동기 M2가 회전하고, 램프 GL이 점등, 램프 WL이 소등된다.", "(3) 전동기 M2가 회전하는 중, 리밋스위치 LS2의 감지가 해제되면, 전자접촉기 MC2가 소자되어, 전동기 M2는 정지하고, 램프 GL은 소등, 램프 WL은 점등된다.", "라) 제어회로가 동작하는 중 푸시버튼 스위치 PB0를 누르면, 제어회로 및 전동기 동작은 모두 정지된다.", "마) EOCR 동작 사항", "(1) 전동기가 운전하는 중 전동기의 과부하로 과전류가 흐르면, 전자식과전류계전기 EOCR이 동작되어 전동기는 정지하고, 램프 YL이 점등된다.", "(2) 전자식과전류계전기 EOCR을 리셋(RESET)하면 제어회로는 초기 상태로 복귀된다."], "12": ["가) MCCB를 통해 전원을 투입하면, 전자식과전류계전기 EOCR에 전원이 공급된다.", "나) 푸시버튼 스위치 PB1 동작 사항", "(1) 푸시버튼 스위치 PB1을 누르면, 릴레이 X1, 타이머 T1이 여자되어, 램프 WL이 점등된다.", "(2) 릴레이 X1이 여자된 상태", "(가) 리밋스위치 LS1이 감지되면,", "① 전자접촉기 MC1이 여자되어, 타이머 T1이 소자되며 전동기 M1이 회전하고, 램프 RL이 점등, WL이 소등된다.", "② 전동기 M1이 회전하는 중, 리밋스위치 LS1의 감지가 해제되면, 타이머 T1이 여자, 전자접촉기 MC1이 소자되어, 전동기 M1은 정지하고 램프 RL은 소등, WL은 점등된다.", "(나) 리밋스위치 LS1이 감지되지 않으면,", "① 타이머 T1의 설정시간 t1초 후, 릴레이 X2, 전자접촉기 MC2가 여자되어, 전동기 M2가 회전하고, 램프 GL이 점등된다.", "다) 푸시버튼 스위치 PB2 동작 사항", "(1) 푸시버튼 스위치 PB2를 누르면, 릴레이 X2, 전자접촉기 MC2가 여자되어, 전동기 M2가 회전하고, 램프 GL이 점등된다.", "(2) 릴레이 X2가 여자된 상태에서 리밋스위치 LS2가 감지되면, 타이머 T2가 여자되어 램프 WL이 점등된다.", "(3) 타이머 T2의 설정시간 t2초 후, 릴레이 X1, 타이머 T1이 여자된다.", "(4) 릴레이 X1이 여자된 상태에서 리밋스위치 LS1이 감지되면, 전자접촉기 MC1이 여자되어, 타이머 T1이 소자되며 전동기 M1이 회전하고, 램프 RL이 점등된다.", "라) 제어회로가 동작하는 중 푸시버튼 스위치 PB0를 누르면, 제어회로 및 전동기 동작은 모두 정지된다.", "마) EOCR 동작 사항", "(1) 전동기가 운전하는 중 전동기의 과부하로 과전류가 흐르면, 전자식과전류계전기 EOCR이 동작되어 전동기는 정지하고, 램프 YL이 점등된다.", "(2) 전자식과전류계전기 EOCR을 리셋(RESET)하면 제어회로는 초기 상태로 복귀된다."], "13": ["가) MCCB를 통해 전원을 투입하면, 전자식과전류계전기 EOCR에 전원이 공급된다.", "나) 푸시버튼 스위치 PB1 동작 사항", "(1) 푸시버튼 스위치 PB1을 누르거나 리밋스위치 LS1이 순간 감지된 후 해제(OFF→ON→OFF)되면, 릴레이 X1, 타이머 T1이 여자되어, 램프 WL이 점등된다.", "(2) 릴레이 X1이 여자된 상태", "(가) 리밋스위치 LS2가 감지되면,", "① 전자접촉기 MC1이 여자되어, 타이머 T1이 소자되며 전동기 M1이 회전하고, 램프 RL이 점등, WL이 소등된다.", "② 전동기 M1이 회전하는 중, 리밋스위치 LS2의 감지가 해제되면, 타이머 T1이 여자, 전자접촉기 MC1이 소자되어, 전동기 M1은 정지하고 램프 RL은 소등, WL은 점등된다.", "(나) 리밋스위치 LS2가 감지되지 않으면,", "① 타이머 T1의 설정시간 t1초 후, 릴레이 X2, 타이머 T2, 전자접촉기 MC2가 여자되어, 전동기 M2가 회전하고, 램프 GL이 점등된다.", "② 타이머 T2의 설정시간 t2초 후, 릴레이 X1, 타이머 T1, T2가 소자되고, 램프 WL이 소등된다.", "(3) 제어회로가 동작하는 중 푸시버튼 스위치 PB0를 누르면, 제어회로 및 전동기 동작은 모두 정지된다.", "다) 푸시버튼 스위치 PB2 동작 사항", "(1) 푸시버튼 스위치 PB2를 누르면, 릴레이 X2, 전자접촉기 MC2가 여자되어, 전동기 M2가 회전하고, 램프 GL이 점등된다. (이때, 전동기 M1이 운전 중이면 WL이 점등된다.)", "(2) 제어회로가 동작하는 중 푸시버튼 스위치 PB0를 누르면, 제어회로 및 전동기 동작은 모두 정지된다.", "라) EOCR 동작 사항", "(1) 전동기가 운전하는 중 전동기의 과부하로 과전류가 흐르면, 전자식과전류계전기 EOCR이 동작되어 전동기는 정지하고, 램프 YL이 점등된다.", "(2) 전자식과전류계전기 EOCR을 리셋(RESET)하면 제어회로는 초기 상태로 복귀된다."], "14": ["가) MCCB를 통해 전원을 투입하면, 전자식과전류계전기 EOCR에 전원이 공급되고, 램프 WL이 점등된다.", "나) 푸시버튼 스위치 PB1 동작 사항", "(1) 리밋스위치 LS1과 LS2가 모두 감지된 상태에서 푸시버튼 스위치 PB1을 누르면, 타이머 T1, 전자접촉기 MC1이 여자되어, 전동기 M1이 회전하고, 램프 RL이 점등, 램프 WL이 소등된다.", "(2) 전동기 M1이 회전 상태", "(가) 타이머 T1의 설정시간 t1초 후, 타이머 T1, 전자접촉기 MC1이 소자되어, 전동기 M1이 정지하고, 램프 RL이 소등, 램프 WL이 점등된다.", "(나) 리밋스위치 LS1과 LS2 중 어떤 하나라도 감지가 해제되면, 타이머 T1, 전자접촉기 MC1이 소자되어, 전동기 M1이 정지하고, 램프 RL이 소등, 램프 WL이 점등된다.", "다) 푸시버튼 스위치 PB2 동작 사항", "(1) 리밋스위치 LS1 또는 LS2 중 어떤 하나 이상이 감지된 상태에서 푸시버튼 스위치 PB2를 누르면, 타이머 T2, 전자접촉기 MC2가 여자되어, 전동기 M2가 회전하고, 램프 GL이 점등, 램프 WL이 소등된다.", "(2) 전동기 M2가 회전 상태", "(가) 타이머 T2의 설정시간 t2초 후, 타이머 T2, 전자접촉기 MC2가 소자되어, 전동기 M2가 정지하고, 램프 GL이 소등, 램프 WL이 점등된다.", "(나) 리밋스위치 LS1과 LS2의 감지가 모두 해제되면, 타이머 T2, 전자접촉기 MC2가 소자되어, 전동기 M2가 정지하고, 램프 GL이 소등, 램프 WL이 점등된다.", "라) 제어회로가 동작하는 중 푸시버튼 스위치 PB0를 누르면, 제어회로 및 전동기 동작은 모두 정지된다.", "마) EOCR 동작 사항", "(1) 전동기가 운전하는 중 전동기의 과부하로 과전류가 흐르면, 전자식과전류계전기 EOCR이 동작되어 전동기는 정지하고, 램프 YL이 점등된다.", "(2) 전자식과전류계전기 EOCR을 리셋(RESET)하면 제어회로는 초기 상태로 복귀된다."], "15": ["가) MCCB를 통해 전원을 투입하면, 전자식과전류계전기 EOCR에 전원이 공급되고, 램프 WL이 점등된다.", "나) 푸시버튼 스위치 PB1 동작 사항", "(1) 리밋스위치 LS1 또는 LS2 중 어떤 하나 이상이 감지된 상태에서 푸시버튼 스위치 PB1을 누르면, 타이머 T1, 전자접촉기 MC1이 여자되어, 전동기 M1이 회전하고, 램프 RL이 점등, 램프 WL이 소등된다.", "(2) 전동기 M1이 회전 상태", "(가) 타이머 T1의 설정시간 t1초 후, 타이머 T1, 전자접촉기 MC1이 소자되어, 전동기 M1이 정지하고, 램프 RL이 소등, 램프 WL이 점등된다.", "(나) 리밋스위치 LS1과 LS2의 감지가 모두 해제되어도 동작의 변화는 없다.", "다) 푸시버튼 스위치 PB2 동작 사항", "(1) 리밋스위치 LS1과 LS2가 모두 감지된 상태에서 푸시버튼 스위치 PB2를 누르면, 타이머 T2, 전자접촉기 MC2가 여자되어, 전동기 M2가 회전하고, 램프 GL이 점등, 램프 WL이 소등된다.", "(2) 전동기 M2가 회전 상태", "(가) 타이머 T2의 설정시간 t2초 후, 타이머 T2, 전자접촉기 MC2가 소자되어, 전동기 M2가 정지하고, 램프 GL이 소등, 램프 WL이 점등된다.", "(나) 리밋스위치 LS1과 LS2의 감지가 모두 해제되어도 동작의 변화는 없다.", "라) 제어회로가 동작하는 중 푸시버튼 스위치 PB0를 누르면, 제어회로 및 전동기 동작은 모두 정지된다.", "마) EOCR 동작 사항", "(1) 전동기가 운전하는 중 전동기의 과부하로 과전류가 흐르면, 전자식과전류계전기 EOCR이 동작되어 전동기는 정지하고, 램프 YL이 점등된다.", "(2) 전자식과전류계전기 EOCR을 리셋(RESET)하면 제어회로는 초기 상태로 복귀된다."], "16": ["가) MCCB를 통해 전원을 투입하면, 전자식과전류계전기 EOCR에 전원이 공급된다.", "나) 푸시버튼 스위치 PB1 동작 사항", "(1) 리밋스위치 LS1이 감지되면, 타이머 T1이 여자되고, 푸시버튼 스위치 PB2 또는 타이머 T2에 의한 전동기 M2의 동작이 가능한 상태로 된다.", "(2) 푸시버튼 스위치 PB1을 누르거나 타이머 T1의 설정시간 t1초 후, 릴레이 X1, 전자접촉기 MC1이 여자되어, 전동기 M1이 회전하고, 램프 RL이 점등된다.", "(3) 리밋스위치 LS1의 감지가 해제되어도 전동기 M1에 대한 동작의 변화는 없다.", "다) 푸시버튼 스위치 PB2 동작 사항", "(1) 리밋스위치 LS1이 감지된 상태", "(가) 푸시버튼 스위치 PB2를 누르면, 릴레이 X2, 전자접촉기 MC2가 여자되어, 전동기 M2가 회전하고, 램프 GL이 점등된다.", "(나) 리밋스위치 LS2가 감지되면,", "① 타이머 T2, 릴레이 X2, 전자접촉기 MC2가 여자되어, 전동기 M2가 회전하며 램프 GL이 점등된다.", "② 타이머 T2의 설정시간 t2초 후, 전자접촉기 MC2가 소자되어, 전동기 M2가 정지하고, 램프 GL이 소등, 램프 WL이 점등된다.", "③ 리밋스위치 LS2의 감지가 해제되면, 전자접촉기 MC2가 여자되어, 전동기 M2가 회전하며 램프 GL이 점등, 램프 WL이 소등된다.", "라) 제어회로가 동작하는 중 푸시버튼 스위치 PB0를 누르면, 제어회로 및 전동기 동작은 모두 정지된다.", "마) EOCR 동작 사항", "(1) 전동기가 운전하는 중 전동기의 과부하로 과전류가 흐르면, 전자식과전류계전기 EOCR이 동작되어 전동기는 정지하고, 램프 YL이 점등된다.", "(2) 전자식과전류계전기 EOCR을 리셋(RESET)하면 제어회로는 초기 상태로 복귀된다."], "17": ["가) MCCB를 통해 전원을 투입하면, 전자식과전류계전기 EOCR에 전원이 공급된다.", "나) 푸시버튼 스위치 PB1 동작 사항", "(1) 리밋스위치 LS1과 LS2 중 어떤 하나만 감지된 상태에서 푸시버튼 스위치 PB1을 누르면, 타이머 T1, 전자접촉기 MC1이 여자되어, 전동기 M1이 회전하고, 램프 RL이 점등된다.", "(2) 전동기 M1이 회전 상태", "(가) 타이머 T1의 설정시간 t1초 후, 푸시버튼 스위치 PB2에 의한 동작이 허가된다.", "(나) 리밋스위치 LS1과 LS2가 모두 감지되거나 감지가 모두 해제되면, 타이머 T1, 전자접촉기 MC1이 소자되어, 전동기 M1이 정지하고, 램프 RL이 소등된다.", "(다) 푸시버튼 스위치 PB0를 누르면, 제어회로 및 전동기 동작은 모두 정지된다.", "다) 푸시버튼 스위치 PB2 동작 사항", "(1) 타이머 T1이 여자되고 타이머 T1의 설정시간 t1초 후, 푸시버튼 스위치 PB2를 누르면, 타이머 T2, 전자접촉기 MC2가 여자되어, 전동기 M2가 회전하고, 램프 GL이 점등된다.", "(2) 타이머 T2의 설정시간 t2초 후, 전자접촉기 MC2가 소자되어, 전동기 M2가 정지하고, 램프 GL이 소등, 램프 WL이 점등된다.", "(3) 제어회로가 동작하는 중 푸시버튼 스위치 PB0를 누르면, 제어회로 및 전동기 동작은 모두 정지된다.", "라) EOCR 동작 사항", "(1) 전동기가 운전하는 중 전동기의 과부하로 과전류가 흐르면, 전자식과전류계전기 EOCR이 동작되어 전동기는 정지하고, 램프 YL이 점등된다.", "(2) 전자식과전류계전기 EOCR을 리셋(RESET)하면 제어회로는 초기 상태로 복귀된다."], "18": ["가) MCCB를 통해 전원을 투입하면, 전자식과전류계전기 EOCR에 전원이 공급된다.", "나) 푸시버튼 스위치 PB1 동작 사항", "(1) 리밋스위치 LS1은 감지된 상태, 리밋스위치 LS2는 감지가 해제된 상태에서 푸시버튼 스위치 PB1을 누르면, 타이머 T1, 전자접촉기 MC1이 여자되어, 전동기 M1이 회전하고, 램프 RL이 점등된다.", "(2) 타이머 T1의 설정시간 t1초 후, 램프 WL이 점등된다.", "(3) 리밋스위치 LS1과 LS2의 감지가 변해도 동작의 변화는 없다.", "다) 푸시버튼 스위치 PB2 동작 사항", "(1) 리밋스위치 LS1은 감지가 해제된 상태, 리밋스위치 LS2는 감지된 상태에서 푸시버튼 스위치 PB2를 누르면, 타이머 T2, 전자접촉기 MC2가 여자되어, 전동기 M2가 회전하고, 램프 GL이 점등된다.", "(2) 타이머 T2의 설정시간 t2초 후, 램프 WL이 점등된다.", "(3) 리밋스위치 LS1과 LS2의 감지가 변해도 동작의 변화는 없다.", "라) 제어회로가 동작하는 중 푸시버튼 스위치 PB0를 누르면, 제어회로 및 전동기 동작은 모두 정지된다.", "마) EOCR 동작 사항", "(1) 전동기가 운전하는 중 전동기의 과부하로 과전류가 흐르면, 전자식과전류계전기 EOCR이 동작되어 전동기는 정지하고, 램프 YL이 점등된다.", "(2) 전자식과전류계전기 EOCR을 리셋(RESET)하면 제어회로는 초기 상태로 복귀된다."]};
+const $=s=>document.querySelector(s);
+const WCOL={Y:['황색','#e2bb17'],B:['갈색','#8b5427'],K:['흑색','#24272b'],G:['회색','#8c939a'],E:['녹황','url(#gy)'],L:['청색','#2d63c8']};
+
+/* ---------- 도면 데이터 ---------- */
+const MAIN=['B:F.1 MCCB.2 EOCR.1','K:MCCB.4 EOCR.2','G:F.3 MCCB.6 EOCR.3',
+ 'B:EOCR.7 MC1.1 MC2.1','K:EOCR.8 MC1.2 MC2.2','G:EOCR.9 MC1.3 MC2.3',
+ 'B:MC1.7 TB2.U','K:MC1.8 TB2.V','G:MC1.9 TB2.W','B:MC2.7 TB3.U','K:MC2.8 TB3.V','G:MC2.9 TB3.W'];
+const PWR=['B:TB1.L1 MCCB.1','K:TB1.L2 MCCB.3','G:TB1.L3 MCCB.5'];
+const FLSX=['E:TB1.PE TB2.PE TB3.PE FLS.1 TB4.E3','Y:FLS.7 TB4.E1','Y:FLS.8 TB4.E2'];
+const LSX=['E:TB1.PE TB2.PE TB3.PE'];
+const P='F.2 EOCR.10 EOCR.6';
+const RG=['MC1.10 RL.1','MC2.10 GL.1'];
+const TRIPF=[['EOCR 트립','trip','YL=1 BZ=1'],['EOCR 복귀','reset','YL=0 BZ=0']];
+const TRIPL=[['EOCR 트립','trip','YL=1'],['EOCR 복귀','reset','YL=0']];
+const G1=['F','EOCR','MCCB','X','FR','T','FLS','MC1','MC2'];
+const G2=['F','EOCR','MCCB','X1','X2','T1','T2','MC1','MC2'];
+const D={
+1:{g:'F',tag:'수동 순차 기동 · 자동 수위 운전',r1:'F50 EOCR115 MCCB198 X278 FR337',r2:'T69 FLS149 MC1236 MC2317',
+ c:[P,'EOCR.4 SS.a1 SS.b1 X.8 MC1.4 MC2.4','EOCR.5 FR.2 FR.8','FR.6 YL.1','FR.5 BZ.1','SS.a2 FLS.5 FLS.4','FLS.3 X.2','SS.b2 PB0.b1','PB0.b2 PB1.a1 T.1','PB1.a2 T.3 X.1 X.6 MC1.6 T.8','X.4 T.2','T.6 MC2.6',...RG,'F.4 EOCR.12 FR.7 YL.2 BZ.2 FLS.6 X.7 T.7 MC1.12 MC2.12 RL.2 GL.2'],
+ s:[['MCCB 투입 (SS 수동)','on','MC1=0 MC2=0 RL=0 GL=0'],['PB1 누름 → T·MC1 여자','+PB1 -PB1','T=1 MC1=1 RL=1 MC2=0'],['T 설정시간 후 MC2 여자','w:2.5','MC2=1 GL=1'],['PB0 누름 → 정지','+PB0 -PB0','T=0 MC1=0 MC2=0'],['SS 자동 + 수위 감지','ss:A lvl:1','X=1 MC1=1 RL=1 MC2=0'],['수위 감지 해제','lvl:0','X=0 MC1=0'],['EOCR 트립 → FR·BZ','trip','FR=1 BZ=1 YL=0'],['FR 설정시간 후 YL로 교대','w:3.5','BZ=0 YL=1'],['EOCR 복귀','reset','FR=0 BZ=0 YL=0']]},
+2:{g:'F',tag:'타이머 후 FR 교대 운전',r1:'EOCR65 MCCB148 F213 X268 FR327',r2:'MC1080 MC2160 T233 FLS303',
+ c:[P,'EOCR.5 YL.1 BZ.1','EOCR.4 SS.a1 SS.b1 X.8 MC1.4 MC2.4','SS.a2 FLS.5 FLS.4','SS.b2 PB0.b1','PB0.b2 PB1.a1 X.1','FLS.3 PB1.a2 X.3 X.2 T.2','X.6 T.8','T.6 FR.2 FR.8','FR.5 MC1.6','FR.6 MC2.6',...RG,'F.4 EOCR.12 YL.2 BZ.2 FLS.6 X.7 T.7 FR.7 MC1.12 MC2.12 RL.2 GL.2'],
+ s:[['MCCB 투입 (SS 수동)','on','X=0 MC1=0 MC2=0'],['PB1 누름 → X·T 여자','+PB1 -PB1','X=1 T=1 MC1=0'],['T 설정시간 후 FR·MC1','w:2.5','FR=1 MC1=1 RL=1 MC2=0'],['FR 간격으로 MC2 교대','w:3','MC1=0 MC2=1 GL=1'],['PB0 누름 → 정지','+PB0 -PB0','X=0 T=0 FR=0 MC1=0 MC2=0'],['SS 자동 + 수위 감지','ss:A lvl:1','X=1 T=1'],['T 설정시간 후 MC1','w:2.5','FR=1 MC1=1'],['SS를 수동으로','ss:M','X=0 MC1=0 MC2=0'],...TRIPF]},
+3:{g:'F',tag:'FR 교대 운전',r1:'MCCB69 EOCR145 F208 X268 FR328',r2:'T69 FLS149 MC1236 MC2317',
+ c:[P,'EOCR.5 YL.1 BZ.1','EOCR.4 X.1 SS.a1 SS.b1 MC1.4 MC2.4','SS.a2 FLS.5 FLS.4','FLS.3 X.3 FR.2 FR.8','FR.5 MC1.6','FR.6 MC2.6','SS.b2 PB0.b1','PB0.b2 PB1.a1 T.1','PB1.a2 T.3 T.2 T.8','T.6 X.2',...RG,'F.4 EOCR.12 YL.2 BZ.2 MC1.12 MC2.12 FR.7 FLS.6 T.7 X.7 RL.2 GL.2'],
+ s:[['MCCB 투입 (SS 수동)','on','T=0 MC1=0'],['PB1 누름 → T 여자','+PB1 -PB1','T=1 X=0 MC1=0'],['T 설정시간 후 X·FR·MC1','w:2.5','X=1 FR=1 MC1=1 RL=1'],['FR 간격으로 MC2 교대','w:3','MC1=0 MC2=1 GL=1'],['PB0 누름 → 정지','+PB0 -PB0','T=0 X=0 FR=0 MC1=0 MC2=0'],['SS 자동 + 수위 감지','ss:A lvl:1','FR=1 MC1=1 X=0'],['FR 간격으로 교대','w:3.5','MC1=0 MC2=1'],['수위 감지 해제','lvl:0','FR=0 MC1=0 MC2=0'],...TRIPF]},
+4:{g:'F',tag:'FR·T 3단 반복 운전',r1:'MCCB69 EOCR155 FR228 X288 F348',r2:'FLS69 MC1154 MC2234 T318',
+ c:[P,'EOCR.5 YL.1 BZ.1','EOCR.4 SS.a1 SS.b1 X.8 MC1.4 MC2.4','SS.a2 FLS.5 FLS.4','SS.b2 PB0.b1','PB0.b2 PB1.a1 X.1','FLS.3 PB1.a2 X.3 FR.2 X.2','X.6 FR.8','FR.5 MC1.6','FR.6 T.2 T.8','T.5 MC2.6',...RG,'F.4 EOCR.12 YL.2 BZ.2 FLS.6 FR.7 X.7 MC1.12 MC2.12 T.7 RL.2 GL.2'],
+ s:[['MCCB 투입 (SS 수동)','on','X=0 FR=0'],['PB1 누름 → X·FR, ① M1','+PB1 -PB1','X=1 FR=1 MC1=1 RL=1 MC2=0'],['FR 전환 → ② M2·T','w:3.5','MC1=0 MC2=1 T=1 GL=1'],['T 설정시간 후 ③ 모두 정지','w:2','MC1=0 MC2=0 T=1'],['FR 다시 전환 → ① M1','w:1','MC1=1 T=0'],['PB0 누름 → 정지','+PB0 -PB0','X=0 FR=0 MC1=0 MC2=0'],['SS 자동 + 수위 감지','ss:A lvl:1','X=1 FR=1 MC1=1'],['SS를 수동으로','ss:M','X=0 MC1=0'],...TRIPF]},
+5:{g:'F',tag:'FR 교대 후 동시 운전',tset:7,r1:'EOCR65 F129 MCCB197 FR273 X336',r2:'MC1090 MC2169 FLS243 T312',
+ c:[P,'EOCR.5 YL.1 BZ.1','EOCR.4 SS.a1 SS.b1 MC1.4 MC2.4','SS.a2 FLS.5 FLS.4','SS.b2 PB0.b1','PB0.b2 PB1.a1 X.1','FLS.3 PB1.a2 X.3 X.2 T.2 T.8 FR.8','T.5 FR.2','FR.5 MC1.6','FR.6 T.6 MC2.6',...RG,'F.4 EOCR.12 YL.2 BZ.2 FLS.6 X.7 T.7 FR.7 MC1.12 MC2.12 RL.2 GL.2'],
+ s:[['MCCB 투입 (SS 수동)','on','X=0'],['PB1 누름 → T·X·FR, MC1','+PB1 -PB1','T=1 X=1 FR=1 MC1=1 MC2=0'],['FR 간격으로 MC2 교대','w:3.5','MC1=0 MC2=1'],['T 설정시간 후 FR 소자, MC1·MC2 동시','w:4','FR=0 MC1=1 MC2=1 RL=1 GL=1'],['PB0 누름 → 정지','+PB0 -PB0','T=0 X=0 MC1=0 MC2=0'],['SS 자동 + 수위 감지','ss:A lvl:1','X=1 FR=1 MC1=1'],['수위 감지 해제','lvl:0','X=0 FR=0 MC1=0 MC2=0'],...TRIPF]},
+6:{g:'F',tag:'동시 운전 후 FR 교대',r1:'EOCR65 MCCB149 F213 X268 FR327',r2:'FLS69 T149 MC1236 MC2317',
+ c:[P,'EOCR.5 YL.1 BZ.1','EOCR.4 SS.a1 SS.b1 X.8','SS.a2 FLS.5 FLS.4','FLS.3 X.2','SS.b2 PB0.b1','PB0.b2 PB1.a1 T.1','PB1.a2 T.3 X.1 X.6 T.8 FR.8','X.4 T.2','T.6 FR.2','FR.5 MC1.6 RL.1','FR.6 T.5 MC2.6 GL.1','F.4 EOCR.12 YL.2 BZ.2 FLS.6 X.7 T.7 FR.7 MC1.12 RL.2 GL.2 MC2.12'],
+ s:[['MCCB 투입 (SS 수동)','on','MC1=0 MC2=0'],['PB1 누름 → T·MC1·MC2','+PB1 -PB1','T=1 MC1=1 MC2=1 RL=1 GL=1'],['T 설정시간 후 MC2 소자, FR 여자','w:2.5','FR=1 MC1=1 MC2=0'],['FR 간격으로 교대','w:3','MC1=0 MC2=1'],['PB0 누름 → 정지','+PB0 -PB0','T=0 FR=0 MC1=0 MC2=0'],['SS 자동 + 수위 감지','ss:A lvl:1','X=1 MC1=1 MC2=1 T=0'],['수위 감지 해제','lvl:0','X=0 MC1=0 MC2=0'],...TRIPF]},
+7:{g:'F',tag:'FR·T 순환 운전',r1:'MCCB69 F139 EOCR204 FR273 X336',r2:'FLS69 T149 MC1236 MC2317',
+ c:[P,'EOCR.5 YL.1 BZ.1','EOCR.4 SS.a1 SS.b1 X.8 MC1.4 MC2.4','SS.a2 FLS.5 FLS.4','SS.b2 PB0.b1','PB0.b2 PB1.a1 X.1','FLS.3 PB1.a2 X.3 FR.2 X.2','X.6 FR.8','FR.5 T.2 T.8','T.5 MC1.6','T.6 MC2.6',...RG,'F.4 EOCR.12 YL.2 BZ.2 FLS.6 FR.7 X.7 T.7 MC1.12 MC2.12 RL.2 GL.2'],
+ s:[['MCCB 투입 (SS 수동)','on','X=0'],['PB1 누름 → X·FR·T·MC1','+PB1 -PB1','X=1 FR=1 T=1 MC1=1 RL=1'],['T 설정시간 후 MC1 → MC2','w:2.5','MC1=0 MC2=1 GL=1'],['FR 전환 → 모두 정지','w:1','MC1=0 MC2=0 T=0'],['FR 다시 전환 → MC1','w:3','MC1=1'],['PB0 누름 → 정지','+PB0 -PB0','X=0 FR=0 MC1=0 MC2=0'],['SS 자동 + 수위 감지','ss:A lvl:1','X=1 MC1=1'],['수위 감지 해제','lvl:0','X=0 MC1=0'],...TRIPF]},
+8:{g:'F',tag:'타이머 정지 · YL 점멸',r1:'F50 MCCB119 EOCR203 X278 FR338',r2:'MC1080 MC2160 T233 FLS303',
+ c:[P,'EOCR.5 BZ.1','EOCR.4 SS.a1 SS.b1 X.8 MC1.4 MC2.4','SS.a2 FLS.5 FLS.4','FLS.3 X.2 FR.2 FR.8','FR.5 YL.1','SS.b2 PB0.b1','PB0.b2 PB1.a1 T.1','PB1.a2 T.3 X.1 X.6 T.8','X.4 T.2','T.5 MC1.6 MC2.6',...RG,'F.4 EOCR.12 BZ.2 FLS.6 X.7 FR.7 YL.2 T.7 MC1.12 MC2.12 RL.2 GL.2'],
+ s:[['MCCB 투입 (SS 수동)','on','MC1=0 BZ=0'],['PB1 누름 → T·MC1·MC2','+PB1 -PB1','T=1 MC1=1 MC2=1 RL=1 GL=1'],['T 설정시간 후 MC1·MC2 소자','w:2.5','T=1 MC1=0 MC2=0'],['PB0 누름 → 정지','+PB0 -PB0','T=0'],['SS 자동 + 수위 감지','ss:A lvl:1','X=1 FR=1 MC1=1 MC2=1 YL=1'],['FR 간격으로 YL 점멸','w:3.5','YL=0'],['수위 감지 해제','lvl:0','X=0 FR=0 MC1=0 MC2=0'],['EOCR 트립','trip','BZ=1'],['EOCR 복귀','reset','BZ=0']]},
+9:{g:'F',tag:'수동 순차 기동 · BZ·YL 교대',r1:'MCCB69 EOCR145 F208 FR268 X328',r2:'T69 MC1153 MC2234 FLS318',
+ c:[P,'EOCR.5 FR.2 FR.8','FR.6 YL.1','FR.5 BZ.1','EOCR.4 X.8 SS.a1 SS.b1 T.8 MC1.4 MC2.4','SS.a2 FLS.5 FLS.4','FLS.3 X.6 MC1.6','SS.b2 PB0.b1','PB0.b2 PB1.a1 X.1','PB1.a2 X.3 X.2 T.2','T.6 MC2.6',...RG,'F.4 EOCR.12 FR.7 YL.2 BZ.2 MC1.12 FLS.6 X.7 T.7 MC2.12 RL.2 GL.2'],
+ s:[['MCCB 투입 (SS 수동)','on','MC1=0'],['PB1 누름 → X·T·MC1','+PB1 -PB1','X=1 T=1 MC1=1 RL=1 MC2=0'],['T 설정시간 후 MC2','w:2.5','MC2=1 GL=1'],['PB0 누름 → 정지','+PB0 -PB0','X=0 T=0 MC1=0 MC2=0'],['SS 자동 + 수위 감지','ss:A lvl:1','MC1=1 RL=1 X=0'],['수위 감지 해제','lvl:0','MC1=0'],['EOCR 트립 → FR·BZ','trip','FR=1 BZ=1 YL=0'],['FR 설정시간 후 YL로 교대','w:3.5','BZ=0 YL=1'],['EOCR 복귀','reset','FR=0 BZ=0 YL=0']]},
+10:{g:'L',tag:'LS 감지 지연 기동',r1:'MCCB69 EOCR155 X2228 X1288 F348',r2:'T169 T2149 MC1236 MC2317',
+ c:[P,'EOCR.5 YL.1','EOCR.4 PB0.b1','PB0.b2 PB1.a1 X1.1 X1.8 PB2.a1 X2.1 X2.8 MC1.4 MC2.4','PB1.a2 X1.3 X1.2 TB4.1 T1.8','TB4.2 T1.2','T1.6 MC1.6','PB2.a2 X2.3 X2.2 TB4.3 T2.8','TB4.4 T2.2','T2.6 MC2.6','X1.6 MC1.5','X2.6 MC2.5','MC1.11 MC2.11 WL.1',...RG,'F.4 EOCR.12 YL.2 X1.7 T1.7 MC1.12 X2.7 T2.7 MC2.12 WL.2 RL.2 GL.2'],
+ s:[['MCCB 투입','on','X1=0 WL=0'],['PB1 누름 → X1·WL','+PB1 -PB1','X1=1 WL=1'],['LS1 감지 → T1','ls1:1','T1=1 MC1=0'],['T1 설정시간 후 MC1','w:2.5','MC1=1 RL=1 WL=0'],['LS1 해제','ls1:0','T1=0 MC1=0 RL=0 WL=1'],['PB2 누름 → X2','+PB2 -PB2','X2=1'],['LS2 감지 후 t2초','ls2:1 w:2.5','T2=1 MC2=1 GL=1'],['PB0 누름 → 정지','+PB0 -PB0','X1=0 X2=0 T2=0 MC2=0 WL=0'],...TRIPL]},
+11:{g:'L',tag:'길게 눌러 자기유지',r1:'EOCR65 MCCB144 F208 X2268 X1328',r2:'MC1080 MC2160 T2233 T1303',
+ c:[P,'EOCR.5 YL.1','EOCR.4 PB0.b1','PB0.b2 PB1.a1 T1.8 PB2.a1 T2.8 X1.8 X2.8 MC1.4 MC2.4','PB1.a2 T1.6 X1.2 TB4.1 X2.1','X2.4 T1.2','TB4.2 MC1.6','PB2.a2 T2.6 X2.2 TB4.3 X1.1','X1.4 T2.2','TB4.4 MC2.6','X1.6 MC1.5','X2.6 MC2.5','MC1.11 MC2.11 WL.1',...RG,'F.4 EOCR.12 YL.2 X1.7 MC1.12 T1.7 X2.7 MC2.12 T2.7 WL.2 RL.2 GL.2'],
+ s:[['MCCB 투입','on','X1=0'],['PB1 짧게 누름 → 유지 안 됨','+PB1 -PB1','X1=0 T1=0'],['PB1을 t1초 이상 누름 → 자기유지','+PB1 w:2.5 -PB1','X1=1 T1=1 WL=1'],['LS1 감지 → MC1','ls1:1','MC1=1 RL=1 WL=0'],['LS1 해제','ls1:0','MC1=0 WL=1'],['PB2를 t2초 이상 누름','+PB2 w:2.5 -PB2','X2=1 T2=1 X1=0 T1=0'],['LS2 감지 → MC2','ls2:1','MC2=1 GL=1 WL=0'],['PB0 누름 → 정지','+PB0 -PB0','X2=0 T2=0 MC2=0'],...TRIPL]},
+12:{g:'L',tag:'LS1 미감지 시 M2 기동',r1:'F50 MCCB119 EOCR203 X1278 X2338',r2:'T269 T1149 MC1236 MC2317',
+ c:[P,'EOCR.5 YL.1','EOCR.4 PB0.b1','PB0.b2 PB1.a1 X1.1 T2.8 PB2.a1 X2.1 T1.8 T1.1 T2.1 MC1.4 MC2.4','PB1.a2 X1.3 T2.6 X1.2 TB4.1 MC1.5','TB4.2 MC1.6','MC1.11 T1.2','PB2.a2 X2.3 T1.6 X2.2 MC2.6 TB4.3','TB4.4 T2.2','T1.3 T2.3 WL.1',...RG,'F.4 EOCR.12 YL.2 X1.7 MC1.12 T1.7 X2.7 MC2.12 T2.7 WL.2 RL.2 GL.2'],
+ s:[['MCCB 투입','on','X1=0'],['PB1 누름 → X1·T1·WL','+PB1 -PB1','X1=1 T1=1 WL=1'],['LS1 감지 → MC1, T1 소자','ls1:1','MC1=1 T1=0 RL=1 WL=0'],['LS1 해제 → T1 여자, MC1 소자','ls1:0','T1=1 MC1=0 WL=1'],['LS1 없이 t1초 → X2·MC2','w:2.5','X2=1 MC2=1 GL=1'],['PB0 누름 → 정지','+PB0 -PB0','X1=0 X2=0 MC2=0'],['PB2 누름 → X2·MC2','+PB2 -PB2','X2=1 MC2=1 GL=1 X1=0'],['LS2 감지 → T2·WL','ls2:1','T2=1 WL=1'],['t2초 후 X1·T1','w:2.5','X1=1 T1=1'],['PB0 누름 → 정지','ls2:0 +PB0 -PB0','X1=0 X2=0 MC2=0'],...TRIPL]},
+13:{g:'L',tag:'LS2 감지 · 타이머 해제',r1:'EOCR65 MCCB144 F208 X1268 X2328',r2:'T169 MC1154 MC2234 T2318',
+ c:[P,'EOCR.5 YL.1','EOCR.4 PB0.b1','PB0.b2 PB1.a1 X1.1 TB4.1 PB2.a1 X2.1 T1.8 T1.1 T2.1 MC1.4 MC2.4','PB1.a2 X1.3 TB4.2 T2.8','T2.5 X1.2 TB4.3 MC1.5','TB4.4 MC1.6','MC1.11 T1.2','PB2.a2 X2.3 T1.6 X2.2 MC2.6 X1.8','X1.6 T2.2','T1.3 T2.3 WL.1',...RG,'F.4 EOCR.12 YL.2 X1.7 MC1.12 T1.7 X2.7 MC2.12 T2.7 WL.2 RL.2 GL.2'],
+ s:[['MCCB 투입','on','X1=0'],['PB1 누름 → X1·T1·WL','+PB1 -PB1','X1=1 T1=1 WL=1'],['LS2 감지 → MC1, T1 소자','ls2:1','MC1=1 T1=0 RL=1 WL=0'],['LS2 해제 → T1 여자','ls2:0','T1=1 MC1=0 WL=1'],['t1초 후 X2·T2·MC2','w:2.5','X2=1 T2=1 MC2=1 GL=1'],['t2초 후 X1·T1·T2 소자','w:2.5','X1=0 T1=0 T2=0 WL=0 MC2=1'],['PB0 누름 → 정지','+PB0 -PB0','X2=0 MC2=0'],['LS1 순간 감지 후 해제','ls1:1 ls1:0','X1=1 T1=1 WL=1'],['PB0 누름 → 정지','+PB0 -PB0','X1=0 T1=0'],['PB2 누름 → X2·MC2','+PB2 -PB2','X2=1 MC2=1 GL=1'],...TRIPL]},
+14:{g:'L',tag:'LS 모두 감지 / 하나 이상 감지',r1:'F50 MCCB119 EOCR203 X2278 X1338',r2:'T269 T1149 MC1236 MC2317',
+ c:[P,'EOCR.5 YL.1','EOCR.4 PB0.b1','PB0.b2 TB4.1 TB4.3 PB1.a1 T1.1 MC1.4 MC1.5 PB2.a1 T2.1 MC2.4','TB4.2 X1.2','TB4.4 X2.2','PB1.a2 T1.3 X1.1','X1.3 X2.1','X2.3 T1.8','T1.5 MC1.6 T1.2','PB2.a2 T2.3 X1.8 X2.8','X1.6 X2.6 T2.8','T2.5 MC2.6 T2.2',...RG,'MC1.11 MC2.5','MC2.11 WL.1','F.4 EOCR.12 YL.2 X1.7 X2.7 MC1.12 T1.7 RL.2 MC2.12 T2.7 GL.2 WL.2'],
+ s:[['MCCB 투입 → WL','on','WL=1 MC1=0'],['LS1·LS2 감지 + PB1','ls1:1 ls2:1 +PB1 -PB1','T1=1 MC1=1 RL=1 WL=0'],['t1초 후 MC1 소자','w:2.5','T1=0 MC1=0 WL=1'],['다시 PB1 후 LS1 해제','+PB1 -PB1 ls1:0','T1=0 MC1=0'],['LS1만 감지 + PB2','ls1:1 ls2:0 +PB2 -PB2','T2=1 MC2=1 GL=1 WL=0'],['t2초 후 MC2 소자','w:2.5','T2=0 MC2=0 WL=1'],['다시 PB2 후 LS 모두 해제','+PB2 -PB2 ls1:0','MC2=0'],['EOCR 트립','trip','YL=1 WL=0'],['EOCR 복귀','reset','YL=0 WL=1']]},
+15:{g:'L',tag:'LS 하나 이상 / 모두 감지',r1:'MCCB69 EOCR145 F208 X2268 X1328',r2:'T269 MC1153 MC2234 T1318',
+ c:[P,'EOCR.5 YL.1','EOCR.4 PB0.b1','PB0.b2 TB4.1 TB4.3 PB1.a1 T1.1 MC1.4 MC1.5 PB2.a1 T2.1 MC2.4','TB4.2 X1.2','TB4.4 X2.2','PB1.a2 X1.1 X2.1','X1.3 X2.3 T1.3 T1.8','T1.5 MC1.6 T1.2','PB2.a2 X1.8','X1.6 X2.8','X2.6 T2.3 T2.8','T2.5 MC2.6 T2.2',...RG,'MC1.11 MC2.5','MC2.11 WL.1','F.4 EOCR.12 YL.2 X1.7 X2.7 MC1.12 T1.7 RL.2 MC2.12 T2.7 GL.2 WL.2'],
+ s:[['MCCB 투입 → WL','on','WL=1'],['LS1만 감지 + PB1','ls1:1 +PB1 -PB1','T1=1 MC1=1 RL=1 WL=0'],['LS1 해제해도 유지','ls1:0','MC1=1'],['t1초 후 MC1 소자','w:2.5','T1=0 MC1=0 WL=1'],['LS1·LS2 감지 + PB2','ls1:1 ls2:1 +PB2 -PB2','T2=1 MC2=1 GL=1 WL=0'],['LS 모두 해제해도 유지','ls1:0 ls2:0','MC2=1'],['t2초 후 MC2 소자','w:2.5','MC2=0 WL=1'],['LS 없이 PB2 → 동작 안 함','+PB2 -PB2','MC2=0'],...TRIPL]},
+16:{g:'L',tag:'LS1 감지로 M2 허가',r1:'MCCB69 EOCR155 X1228 X2288 F348',r2:'T269 MC1154 MC2234 T1318',
+ c:[P,'EOCR.5 YL.1','EOCR.4 PB0.b1','PB0.b2 TB4.1 TB4.3 PB1.a1 X1.1 T1.8 MC1.4 PB2.a1 X2.1 T2.1 MC2.4','TB4.2 T1.2','TB4.4 T2.2','PB1.a2 X1.3 T1.6 MC1.6 X1.2','PB2.a2 X2.3 T2.3 T1.1','T1.3 T2.8 X2.2','T2.5 MC2.6','T2.6 WL.1',...RG,'F.4 EOCR.12 YL.2 T1.7 T2.7 MC1.12 X1.7 RL.2 MC2.12 WL.2 X2.7 GL.2'],
+ s:[['MCCB 투입','on','T1=0'],['LS1 감지 → T1','ls1:1','T1=1 X1=0'],['PB1 누름 → X1·MC1','+PB1 -PB1','X1=1 MC1=1 RL=1'],['LS1 해제해도 유지','ls1:0','X1=1 MC1=1 T1=0'],['PB0 누름 → 정지','+PB0 -PB0','X1=0 MC1=0'],['LS1 감지 후 t1초 → X1·MC1','ls1:1 w:2.5','X1=1 MC1=1'],['PB2 누름 → X2·MC2','+PB2 -PB2','X2=1 MC2=1 GL=1'],['LS2 감지 → T2','ls2:1','T2=1 MC2=1'],['t2초 후 MC2 소자, WL','w:2.5','MC2=0 WL=1'],['LS2 해제 → MC2 다시 여자','ls2:0','MC2=1 WL=0'],['EOCR 트립','trip','YL=1 MC1=0 MC2=0'],['EOCR 복귀','reset','YL=0']]},
+17:{g:'L',tag:'LS 하나만 감지 (배타)',r1:'MCCB69 F138 EOCR204 X1273 X2336',r2:'MC1090 MC2169 T1243 T2312',
+ c:[P,'EOCR.5 YL.1','EOCR.4 PB0.b1','PB0.b2 TB4.1 TB4.3 PB1.a1 T1.1 MC1.4 PB2.a1 T2.1 MC2.4','TB4.2 X1.2','TB4.4 X2.2','PB1.a2 T1.3 X1.1','X1.3 X2.4','X1.4 X2.3','X2.1 MC1.6 T1.2','PB2.a2 T2.3 T1.8','T1.6 T2.8 T2.2','T2.5 MC2.6','T2.6 WL.1',...RG,'F.4 EOCR.12 YL.2 X1.7 X2.7 MC1.12 T1.7 RL.2 MC2.12 WL.2 T2.7 GL.2'],
+ s:[['MCCB 투입','on','MC1=0'],['LS1만 감지 + PB1','ls1:1 +PB1 -PB1','T1=1 MC1=1 RL=1'],['곧바로 PB2 → 아직 허가 안 됨','+PB2 -PB2','MC2=0 T2=0'],['LS2도 감지 → MC1 소자','ls2:1','MC1=0 T1=0'],['LS2만 감지 + PB1','ls1:0 +PB1 -PB1','MC1=1 T1=1'],['t1초 후 PB2 → T2·MC2','w:2.5 +PB2 -PB2','T2=1 MC2=1 GL=1'],['t2초 후 MC2 소자, WL','w:2.5','MC2=0 WL=1'],['PB0 누름 → 정지','+PB0 -PB0','MC1=0 T1=0 T2=0 WL=0'],...TRIPL]},
+18:{g:'L',tag:'LS 조건 인터록',r1:'MCCB69 EOCR145 F208 X1268 X2328',r2:'T269 MC1153 MC2234 T1318',
+ c:[P,'EOCR.5 YL.1','EOCR.4 PB0.b1','PB0.b2 TB4.1 TB4.3 PB1.a1 T1.1 MC1.4 PB2.a1 T2.1 MC2.4 T1.8 T2.8','TB4.2 X1.2','TB4.4 X2.2','PB1.a2 X1.1','X1.3 X2.1','X2.4 T1.3 MC1.6 T1.2','PB2.a2 X1.8','X1.5 X2.8','X2.6 T2.3 MC2.6 T2.2','T1.6 T2.6 WL.1',...RG,'F.4 EOCR.12 YL.2 X1.7 X2.7 MC1.12 T1.7 RL.2 MC2.12 T2.7 GL.2 WL.2'],
+ s:[['MCCB 투입','on','MC1=0'],['LS1 감지·LS2 해제 + PB1','ls1:1 +PB1 -PB1','T1=1 MC1=1 RL=1 WL=0'],['t1초 후 WL','w:2.5','WL=1'],['LS 상태가 바뀌어도 유지','ls1:0 ls2:1','MC1=1'],['PB0 누름 → 정지','+PB0 -PB0','MC1=0 T1=0 WL=0'],['LS1 해제·LS2 감지 + PB2','+PB2 -PB2','T2=1 MC2=1 GL=1'],['t2초 후 WL','w:2.5','WL=1'],['PB0 누름 → 정지','+PB0 -PB0','MC2=0 WL=0'],...TRIPL]},
+};
+
+/* ---------- 기구 정의 ---------- */
+const S=2.4,XMIN=-880,XMAX=880,YMIN=-740,YMAX=830;
+const VW=(XMAX-XMIN)*S,VH=(YMAX-YMIN)*S,MX=mm=>(mm-XMIN)*S,MY=mm=>(mm-YMIN)*S;
+const PX0=MX(-200),PY0=MY(-210),PW=400*S,PH=420*S;
+/* 공개도면 배관 및 기구 배치도: J쪽|J먼쪽 박스|J가까운쪽 박스|반대쪽 박스|중간 박스|중간 박스 쪽|아래 배관 4개(-150,-50,50,150) */
+const LAY={1:'L|PB1/PB0|SS/CAP|RL/GL|YL/BZ|L|2m 1T3L7 2T4D 1T2R6',2:'R|SS/CAP|GL/RL|YL/BZ|PB0/PB1|L|1m 2T3L7 1T4D 2T2R6',
+3:'R|RL/GL|YL/BZ|PB0/PB1|SS/CAP|L|1m 2T2L7 1T3D 2T4R6',4:'R|SS/CAP|RL/GL|YL/BZ|PB0/PB1|R|2T2L6 1T3D 2T4R7 1m',
+5:'R|PB0/PB1|SS/CAP|RL/GL|YL/BZ|R|2T3L6 1T4D 2T2R7 1m',6:'R|SS/CAP|RL/GL|YL/BZ|PB1/PB0|L|1m 2T3L7 1T4D 2T2R6',
+7:'R|SS/CAP|RL/GL|YL/BZ|PB0/PB1|L|1m 2T2L7 1T4D 2T3R6',8:'L|PB0/PB1|SS/CAP|GL/RL|YL/BZ|R|1T2L6 2T3D 1T4R7 2m',
+9:'L|SS/CAP|RL/GL|YL/BZ|PB0/PB1|R|1T3L6 2T4D 1T2R7 2m',10:'R|GL/RL|WL/YL|PB0/PB1|PB2/CAP|L|1m 2T3L7 1T4D 2T2R6',
+11:'L|PB2/CAP|GL/RL|WL/YL|PB0/PB1|L|2m 1T2L7 2T4D 1T3R6',12:'R|PB0/PB1|PB2/CAP|GL/RL|WL/YL|R|2T3L6 1T4D 2T2R7 1m',
+13:'R|PB2/CAP|GL/RL|WL/YL|PB0/PB1|L|1m 2T2L7 1T4D 2T3R6',14:'R|WL/YL|PB0/PB1|PB2/CAP|GL/RL|L|1m 2T3L7 1T4D 2T2R6',
+15:'L|RL/GL|WL/YL|PB1/PB0|PB2/CAP|L|2m 1T2L7 2T3D 1T4R6',16:'L|RL/GL|WL/YL|PB0/PB1|PB2/CAP|R|1T2L6 2T4D 1T3R7 2m',
+17:'R|RL/GL|WL/YL|PB0/PB1|PB2/CAP|R|2T2L6 1T4D 2T3R7 1m',18:'L|PB2/CAP|RL/GL|WL/YL|PB0/PB1|R|1T3L6 2T4D 1T2R7 2m'};
+const KIND={EOCR:'12P',MC1:'12P',MC2:'12P',X:'8P',X1:'8P',X2:'8P',T:'8P',T1:'8P',T2:'8P',FR:'8P',FLS:'8P',MCCB:'MCCB',F:'F'};
+const SZ={'12P':[64,76],'8P':[48,64],MCCB:[66,66],F:[30,58]};
+const ROLE={
+ MC:{1:'L1',2:'L2',3:'L3',4:'a',5:'b',6:'A1',7:'T1',8:'T2',9:'T3',10:'a',11:'b',12:'A2'},
+ EOCR:{1:'L1',2:'L2',3:'L3',4:'96',5:'98',6:'A1',7:'U',8:'V',9:'W',10:'95',11:'97',12:'A2'},
+ X:{1:'공통',3:'a',4:'b',8:'공통',6:'a',5:'b',2:'코일',7:'코일'},
+ T:{1:'순시 공통',3:'순시 a',8:'한시 공통',6:'한시 a',5:'한시 b',2:'코일',7:'코일'},
+ FR:{8:'공통',5:'b',6:'a',2:'코일',7:'코일'},
+ FLS:{5:'전원',6:'전원',4:'공통',3:'a',2:'b',7:'E1',8:'E2',1:'E3'},
+ MCCB:{1:'L1 입력',3:'L2 입력',5:'L3 입력',2:'L1 출력',4:'L2 출력',6:'L3 출력'},
+ F:{1:'L1 입력',2:'L1 출력',3:'L3 입력',4:'L3 출력'}};
+function roleOf(dev,pin){const k=dev.startsWith('MC')&&dev!=='MCCB'?'MC':dev.replace(/[12]$/,'');const r=ROLE[k];return r&&r[pin]}
+const EXTF=['PB0','PB1','SS','BZ','RL','GL','YL'],EXTL=['PB0','PB1','PB2','WL','RL','GL','YL'];
+const FACE={PB0:'#c73a2f',PB1:'#2d8a4e',PB2:'#2d8a4e',RL:'#e0453a',GL:'#35a65a',YL:'#e8b21c',WL:'#f1f3f5',BZ:'#5d6770',SS:'#2a3138'};
+const EXTNAME={PB0:'정지',PB1:'기동',PB2:'기동',RL:'적색 램프',GL:'녹색 램프',YL:'황색 램프',WL:'백색 램프',BZ:'부저',SS:'셀렉터'};
+
+let cur,curNo=1,DEV={},TERM={},NETS=[],wires=[],sel=null,mode='wire',color='Y',zoom=1,focusNet=null,hist=[],an=null,EXT=new Set(),BOND=[],ROUTE={},CONDS=[],BOXES=[],XJ=null,MOTORS=[];
+function build(no){
+  const d=D[no];cur=d;curNo=no;DEV={};TERM={};EXT=new Set();BOND=[];ROUTE={};CONDS=[];BOXES=[];MOTORS=[];
+  const addT=(dev,id,lab,x,y,dir)=>{TERM[dev+'.'+id]={dev,id,lab,x,y,dir}};
+  const place=(spec,ymm)=>parseRow(spec,d.g).forEach(([id,xm])=>{
+    const k=KIND[id];const [w,h]=SZ[k];const cx=PX0+xm*S,cy=PY0+ymm*S,W=w*S,H=h*S,x0=cx-W/2,y0=cy-H/2;
+    DEV[id]={id,k,x:x0,y:y0,w:W,h:H};
+    let top,bot;
+    if(k==='12P'){top=['1','2','3','4','5','6'];bot=['7','8','9','10','11','12']}
+    else if(k==='8P'){top=['6','5','4','3'];bot=['7','8','1','2']}
+    else if(k==='MCCB'){top=['1','3','5'];bot=['2','4','6']}
+    else {top=['1','3'];bot=['2','4']}
+    top.forEach((p,i)=>addT(id,p,p,x0+W*(i+.5)/top.length,y0+17,-1));
+    bot.forEach((p,i)=>addT(id,p,p,x0+W*(i+.5)/bot.length,y0+H-17,1));
+  });
+  place(d.r1,145);place(d.r2,275);
+  // TB5, TB6 (10P+10P)
+  for(const [tb,ymm,outTop] of [['TB5',50,true],['TB6',370,false]]){
+    const W=250*S,H=26*S,x0=PX0+(200-125)*S,y0=PY0+ymm*S-H/2;DEV[tb]={id:tb,k:'TB',x:x0,y:y0,w:W,h:H};
+    for(let i=1;i<=20;i++){const x=x0+W*(i-.5)/20;
+      addT(tb,i+'o',String(i),x,outTop?y0+15:y0+H-15,outTop?-1:1);
+      addT(tb,i+'i',String(i),x,outTop?y0+H-15:y0+15,outTop?1:-1);
+      BOND.push([tb+'.'+i+'o',tb+'.'+i+'i'])}
+  }
+  BOND.push(['EOCR.10','EOCR.11']);
+  // 외부: 공개도면 배관 및 기구 배치도
+  const LY=LAY[no].split('|'),js=LY[0]==='L'?-1:1,os=-js,ms=LY[5]==='L'?-1:1;
+  const U=pts=>pts.map(([x,y])=>[MX(x),MY(y)]);
+  const cond=(type,pts)=>CONDS.push({type,pts:U(pts)});
+  const box=(ids,cxmm,topmm,rt,side)=>{const W=80*S,H=150*S,x=MX(cxmm)-W/2,y=MY(topmm);
+    BOXES.push({x,y,W,H,ids:ids.split('/'),left:cxmm<0});
+    ids.split('/').forEach((id,i)=>{const iy=y+H*(i+.5)/2,bx=x+W*.3;
+      if(id==='CAP'){BOXES.at(-1).cap={bx,iy};return}
+      const sw=/^PB|^SS/.test(id);DEV[id]={id,k:sw?'SW':'LAMP',x,y:iy-H/4,w:W,h:H/2,bx,cy:iy,ext:1};EXT.add(id);ROUTE[id]={side,pts:U(rt)};
+      const tx1=x+W*.68,tx2=x+W*.89;
+      if(sw)[['a1','a',tx1,-24],['a2','a',tx2,-24],['b1','b',tx1,24],['b2','b',tx2,24]].forEach(([p,l,xx,dy])=>addT(id,p,l,xx,iy+dy,-1));
+      else [['1','1',tx1],['2','2',tx2]].forEach(([p,l,xx])=>addT(id,p,l,xx,iy,-1))})};
+  const xtb=(id,cxmm,cymm,o,labs,ids,name,rt,side)=>{const n=ids.length,L=(n*19+10)*S,T=26*S;
+    const w=o==='h'?L:T,h=o==='h'?T:L,x=MX(cxmm)-w/2,y=MY(cymm)-h/2;DEV[id]={id,k:'XTB',x,y,w,h,o,name,ext:1};EXT.add(id);ROUTE[id]={side,pts:U(rt)};
+    ids.forEach((p,i)=>{const f=(i+.5)/n;addT(id,p,labs[i],o==='h'?x+w*f:x+w/2,o==='h'?y+h/2:y+h*f,o==='h'?1:-1)})};
+  // 위쪽: J 경유 2개 박스, 반대쪽 1개 박스, TB1 케이블
+  XJ=[MX(js*450),MY(-610)];
+  const pj=[[js*100,-210],[js*100,-610],[js*450,-610]];cond(2,pj);
+  cond(2,[[js*450,-610],[js*750,-610],[js*750,-210]]);cond(1,[[js*450,-610],[js*450,-210]]);
+  box(LY[1],js*750,-210,[...pj,[js*750,-610],[js*750,-210]],'top');
+  box(LY[2],js*450,-210,[...pj,[js*450,-210]],'top');
+  const po=[[os*100,-210],[os*100,-610],[os*500,-610],[os*500,-210]];cond(1,po);box(LY[3],os*500,-210,po,'top');
+  cond(3,[[0,-210],[0,-652]]);xtb('TB1',0,-665,'h',['L1','L2','L3','PE'],['L1','L2','L3','PE'],'TB1 전원',[[0,-210],[0,-652]],'top');
+  // 아래쪽
+  const TBDEF={TB2:[['U','V','W','PE'],['U','V','W','PE'],'TB2 전동기 M1'],TB3:[['U','V','W','PE'],['U','V','W','PE'],'TB3 전동기 M2'],
+    TB4:d.g==='F'?[['E1','E2','E3'],['E1','E2','E3'],'TB4 플로트레스 전극']:[['LS1','LS1','LS2','LS2'],['1','2','3','4'],'TB4 리밋스위치']};
+  LY[6].split(' ').forEach((tok,i)=>{const e=[-150,-50,50,150][i],ty=+tok[0];
+    if(tok[1]==='m'){const rt=[[e,210],[e,610],[ms*550,610],[ms*550,210]];cond(ty,rt);box(LY[4],ms*550,60,rt,'bot');return}
+    const tb='TB'+tok[2],r=tok.slice(3),[labs,ids,name]=TBDEF[tb];
+    if(r==='D'){const rt=[[e,210],[e,752]];cond(ty,rt);xtb(tb,e,765,'h',labs,ids,name,rt,'bot');if(tb!=='TB4')MOTORS.push([tb,MX(e)+150*S,MY(765)])}
+    else{const sd=r[0]==='L'?-1:1,yy=r[1]==='6'?610:710,rt=[[e,210],[e,yy],[sd*599,yy]];cond(ty,rt);xtb(tb,sd*612,yy,'v',labs,ids,name,rt,'bot');if(tb!=='TB4')MOTORS.push([tb,MX(sd*700),MY(yy)])}
+  });
+  // 배선 구간
+  NETS=[];const all=[...PWR,...MAIN,...(d.g==='F'?FLSX:LSX),...d.c];
+  all.forEach((s,i)=>{let c='Y',str=s;const m=s.match(/^([A-Z]):(.*)$/);if(m){c=m[1];str=m[2]}
+    const t=str.split(' ');const grp=c==='E'?'보호도체·전극':(m&&c!=='Y'?'주회로':'제어회로');
+    NETS.push({id:'',c,t,grp})});
+  // 정렬 후 번호
+  const order=['주회로','보호도체·전극','제어회로'];NETS.sort((a,b)=>order.indexOf(a.grp)-order.indexOf(b.grp));
+  let k={주회로:0,'보호도체·전극':0,제어회로:0};const pre={주회로:'M','보호도체·전극':'E',제어회로:'C'};
+  NETS.forEach(n=>{n.id=pre[n.grp]+(++k[n.grp])});
+  for(const n of NETS)for(const t of n.t)if(!TERM[t])console.warn('missing terminal',no,t);
+}
+function parseRow(spec,g){
+  const names=g==='F'?['MCCB','EOCR','MC1','MC2','FLS','FR','F','X','T']:['MCCB','EOCR','MC1','MC2','X1','X2','T1','T2','F'];
+  return spec.split(' ').map(tok=>{for(const n of names){if(tok.startsWith(n)&&/^\d+$/.test(tok.slice(n.length)))return [n,+tok.slice(n.length)]}throw new Error('bad '+tok)});
+}
+const isExt=t=>EXT.has(TERM[t].dev);
+const isTB=t=>{const d=TERM[t].dev;return d==='TB5'||d==='TB6'};
+function full(t){const T=TERM[t];if(!T)return t;const d=T.dev;
+  if(d==='TB5'||d==='TB6')return `${d}-${T.lab} ${T.id.endsWith('o')?'바깥':'안쪽'}`;
+  if(d==='TB4'&&curGroup()==='L')return `TB4 ${T.lab}(${T.id})`;
+  if(d.startsWith('PB')||d==='SS')return `${d} ${T.id}`;
+  if(['RL','GL','YL','WL','BZ'].includes(d))return `${d} ${T.lab}`;
+  const r=roleOf(d,T.id);return r?`${d} ${T.id}(${r})`:`${d} ${T.lab}`}
+const curGroup=()=>cur.g;
+
+/* ---------- 저장 ---------- */
+var MEM={};function store(k,v){MEM[k]=v;try{localStorage.setItem(k,v)}catch(e){}}
+function fetchS(k){if(k in MEM)return MEM[k];try{return localStorage.getItem(k)}catch(e){return null}}
+function save(){store('ekw2-'+curNo,JSON.stringify(wires));if(typeof touch==='function')touch(curNo)}
+function load(){let w=null;try{w=JSON.parse(fetchS('ekw2-'+curNo))}catch(e){}
+  return Array.isArray(w)?w.filter(x=>x&&TERM[x.a]&&TERM[x.b]&&WCOL[x.c]):null}
+
+/* ---------- 모범 배선 (TB 경유) ---------- */
+function answerWires(filterIds){
+  const out=[];let p5=1,p6=1;
+  const alloc=ext=>{const r=ROUTE[TERM[ext].dev],toB=r&&r.side==='bot';
+    if(toB&&p6<=20)return 'TB6.'+(p6++);if(!toB&&p5<=20)return 'TB5.'+(p5++);if(p6<=20)return 'TB6.'+(p6++);return 'TB5.'+(p5++)};
+  for(const n of NETS){
+    const I=n.t.filter(t=>!isExt(t)),E=n.t.filter(t=>isExt(t));
+    const chain=[...I];const outs=[];
+    for(const e of E){const pos=alloc(e);chain.push(pos+'i');outs.push([pos+'o',e])}
+    const ws=[];for(let i=1;i<chain.length;i++)ws.push({a:chain[i-1],b:chain[i],c:n.c});
+    for(const [a,b] of outs)ws.push({a,b,c:n.c});
+    if(!filterIds||filterIds.includes(n.id))out.push(...ws);
+  }
+  return out;
+}
+
+/* ---------- 분석 ---------- */
+class UF{constructor(){this.p=new Map()}f(x){const p=this.p;if(!p.has(x))p.set(x,x);while(p.get(x)!==x){p.set(x,p.get(p.get(x)));x=p.get(x)}return x}u(a,b){a=this.f(a);b=this.f(b);if(a!==b)this.p.set(a,b)}}
+const SWP={X:[[1,3],[8,6],[1,4],[8,5],[2,7]],T:[[1,3],[8,6],[8,5],[2,7]],FR:[[8,6],[8,5],[2,7]],MC:[[4,10],[5,11],[6,12]],EOCR:[[10,4],[10,5],[6,12]],FLS:[[4,3],[4,2],[5,6]]};
+function swapPairs(netOf){const out=[],devs=new Set(Object.keys(TERM).map(t=>t.split('.')[0]));
+  for(const d of devs){const k=d.startsWith('MC')?'MC':d.replace(/\d$/,'');let P=SWP[k];
+    if(!P){if(['RL','GL','YL','WL','BZ'].includes(d))P=[[1,2]];else if(d==='TB4')P=[[1,2],[3,4]];else if(/^PB|^SS/.test(d))P=[['a1','a2'],['b1','b2']];else continue}
+    const used=P.map(([a,c])=>[d+'.'+a,d+'.'+c]).filter(([a,c])=>netOf[a]&&netOf[c]&&netOf[a]!==netOf[c]);
+    const n={};used.forEach(([a,c])=>{n[a]=(n[a]||0)+1;n[c]=(n[c]||0)+1});used.filter(([a,c])=>n[a]===1&&n[c]===1).forEach(x=>out.push(x))}
+  return out}
+const ENETS=()=>(an&&an.EN)||NETS;
+function analyze(){
+  const uf=new UF();for(const w of wires)uf.u(w.a,w.b);for(const [a,b] of BOND)uf.u(a,b);
+  const cnt={};for(const w of wires){cnt[w.a]=(cnt[w.a]||0)+1;cnt[w.b]=(cnt[w.b]||0)+1}
+  const netOf0={};for(const n of NETS)for(const t of n.t)netOf0[t]=n.id;
+  let NP=NETS.map(n=>({...n,t:[...n.t]}));const cands=[];{const XA={a:[[1,3],[8,6]],b:[[1,4],[8,5]]};
+    const devs=[...new Set(Object.keys(TERM).map(t=>t.split('.')[0]).filter(d=>/^X\d?$/.test(d)))];
+    const perms=(src,dst)=>src.length===0?[[]]:src.length===1?dst.map(x=>[x]):[[dst[0],dst[1]],[dst[1],dst[0]]];
+    const opt=[];for(const d of devs){const used=new Set(NP.flatMap(n=>n.t).filter(t=>t.split('.')[0]===d).map(t=>+t.split('.')[1]));if(!used.size)continue;
+      const Ua=XA.a.filter(p=>p.every(x=>used.has(x))),Ub=XA.b.filter(p=>p.every(x=>used.has(x)));const L=[];
+      for(const pa of perms(Ua,XA.a))for(const pb of perms(Ub,XA.b))L.push([...Ua.map((o,k)=>[o,pa[k]]),...Ub.map((o,k)=>[o,pb[k]])]);opt.push([d,L])}
+    let combos=[[]];for(const [d,L] of opt){const nc=[];for(const c of combos)for(const p of L)nc.push([...c,[d,p]]);combos=nc}
+    const xs=new Set(opt.map(o=>o[0]));
+    for(const combo of combos){let cand=NP;
+      for(const [d,pairs] of combo){const om={},cm={};pairs.forEach(([o,nw])=>{om[o[1]]=nw[1];(cm[o[0]]=cm[o[0]]||new Set()).add(nw[0])});
+        cand=cand.map(n=>{const t=[];for(const x of n.t){const [dv,k]=x.split('.');if(dv!==d){t.push(x);continue}const kk=+k;if(om[kk]!=null)t.push(d+'.'+om[kk]);else if(cm[kk])cm[kk].forEach(c=>t.push(d+'.'+c));else t.push(x)}return {...n,t:[...new Set(t)]}})}
+      const seen={};let bad=false;for(const n of cand)for(const t of n.t){if(seen[t]&&seen[t]!==n.id)bad=true;seen[t]=n.id}if(bad)continue;
+      cands.push(cand)}}
+  const orient=NP=>{const netOfP={};for(const n of NP)for(const t of n.t)netOfP[t]=n.id;
+    const sw={};for(const [p,q] of swapPairs(netOfP)){const A=netOfP[p],B=netOfP[q];
+      const conn=(t,id)=>{const r=uf.f(t);return NP.find(n=>n.id===id).t.some(u=>u!==p&&u!==q&&uf.f(u)===r)};
+      const o=(conn(p,A)?1:0)+(conn(q,B)?1:0),s2=(conn(p,B)?1:0)+(conn(q,A)?1:0);if(s2>o){sw[p]=q;sw[q]=p}}
+    return NP.map(n=>({...n,t:n.t.map(t=>sw[t]||t)}))};
+  const scoreEN=EN=>{let done=0,bad=0;const no={};for(const n of EN)for(const t of n.t)no[t]=n.id;
+    for(const n of EN){const r=new Set(n.t.map(t=>uf.f(t)));if(r.size===1)done++}
+    const g={};for(const t in no){const r=uf.f(t);(g[r]=g[r]||new Set()).add(no[t])}for(const r in g)if(g[r].size>1)bad+=g[r].size;return done*100-bad};
+  {let bs=-1e9;for(const c of (cands.length?cands:[NP])){const s=scoreEN(orient(c));if(s>bs){bs=s;NP=c}}}
+  const EN=orient(NP);
+  const netOf={};for(const n of EN)for(const t of n.t)netOf[t]=n.id;
+  if(netOf['EOCR.10']&&!netOf['EOCR.11'])netOf['EOCR.11']=netOf['EOCR.10'];
+  const groups={};for(const t of new Set([...Object.keys(cnt),...Object.keys(netOf)])){const r=uf.f(t);(groups[r]=groups[r]||[]).push(t)}
+  const errNets=new Set(),errors=[],stray=[];
+  for(const g of Object.values(groups)){
+    const ns=new Set(g.filter(t=>netOf[t]).map(t=>netOf[t]));
+    if(ns.size>1){[...ns].forEach(x=>errNets.add(x));errors.push({nets:[...ns],terms:g.filter(t=>cnt[t]&&!isTB(t))})}
+  }
+  for(const t of Object.keys(cnt))if(!netOf[t]&&!isTB(t))stray.push(t);
+  const bypass=wires.filter(w=>isExt(w.a)!==isExt(w.b)&&!isTB(w.a)&&!isTB(w.b));
+  const st={};let done=0;
+  for(const n of EN){const roots=new Set(n.t.map(t=>uf.f(t)));const any=n.t.some(t=>cnt[t]||(t==='EOCR.10'&&cnt['EOCR.11']));
+    let s=roots.size===1?'done':any?'part':'none';if(errNets.has(n.id))s='err';if(s==='done')done++;st[n.id]=s}
+  const over=Object.keys(cnt).filter(t=>cnt[t]>2);
+  const bu=new UF();for(const [a,c] of BOND)bu.u(a,c);const tbN={},bridges=[];
+  for(const w of wires){const na=netOf[w.a],nb=netOf[w.b];
+    if(na&&nb&&na!==nb)bridges.push({nets:[na,nb],txt:`<b>${full(w.a)} ↔ ${full(w.b)}</b> 전선이 두 구간을 잇고 있습니다`});
+    else for(const [t,o] of [[w.a,w.b],[w.b,w.a]])if(isTB(t)&&netOf[o]){const k=bu.f(t);(tbN[k]=tbN[k]||{t,m:new Map()}).m.set(netOf[o],o)}}
+  for(const k in tbN){const {t,m}=tbN[k];if(m.size>1)bridges.push({nets:[...m.keys()],txt:`<b>${full(t)}</b> 단자(위·아래 같은 번호)에 ${[...m.entries()].map(([nn,o])=>`${full(o)}(${nn})`).join(', ')} 선이 함께 물려 있습니다`})}
+  return {uf,cnt,st,done,errors,stray,over,bypass,bridges,EN,total:NETS.length};
+}
+
+/* ---------- 시뮬레이션 ---------- */
+function freshSim(){return {mccb:false,trip:false,pr:{},ss:'M',lvl:false,ls1:false,ls2:false,coil:{},el:{},fault:null}}
+let sim=freshSim(),simOut=null,timer=null;
+const has=id=>!!DEV[id];
+const tset=()=>cur.tset||2, FRP=3;
+function closedEdges(s,uf){
+  const u=(a,b)=>uf.u(a,b);
+  if(s.mccb){u('MCCB.1','MCCB.2');u('MCCB.3','MCCB.4');u('MCCB.5','MCCB.6')}
+  u('F.1','F.2');u('F.3','F.4');
+  u('EOCR.1','EOCR.7');u('EOCR.2','EOCR.8');u('EOCR.3','EOCR.9');
+  if(!s.trip)u('EOCR.10','EOCR.4');else u('EOCR.11','EOCR.5');
+  for(const m of ['MC1','MC2']){if(!has(m))continue;if(s.coil[m]){u(m+'.1',m+'.7');u(m+'.2',m+'.8');u(m+'.3',m+'.9');u(m+'.4',m+'.10')}else u(m+'.5',m+'.11')}
+  for(const x of ['X','X1','X2']){if(!has(x))continue;if(s.coil[x]){u(x+'.1',x+'.3');u(x+'.8',x+'.6')}else{u(x+'.1',x+'.4');u(x+'.8',x+'.5')}}
+  for(const t of ['T','T1','T2']){if(!has(t))continue;const on=s.coil[t],up=on&&(s.el[t]||0)>=tset()-1e-9;if(on)u(t+'.1',t+'.3');if(up)u(t+'.8',t+'.6');else u(t+'.8',t+'.5')}
+  if(has('FR')){const on=s.coil.FR,ph=on?Math.floor((s.el.FR||0)/FRP+1e-9)%2:0;if(ph===1)u('FR.8','FR.6');else u('FR.8','FR.5')}
+  if(has('FLS')){if(s.coil.FLS&&s.flsSense)u('FLS.4','FLS.3');else u('FLS.4','FLS.2')}
+  if(has('SS')){if(s.ss==='A')u('SS.a1','SS.a2');else if(s.ss==='M')u('SS.b1','SS.b2')}
+  for(const p of ['PB0','PB1','PB2']){if(!has(p))continue;if(s.pr[p])u(p+'.a1',p+'.a2');else u(p+'.b1',p+'.b2')}
+  if(cur.g==='L'){if(s.ls1)u('TB4.1','TB4.2');if(s.ls2)u('TB4.3','TB4.4')}
+}
+function loads(){const L=[];
+  if(has('EOCR'))L.push(['EOCR','EOCR.6','EOCR.12']);
+  for(const m of ['MC1','MC2'])if(has(m))L.push([m,m+'.6',m+'.12']);
+  for(const x of ['X','X1','X2','T','T1','T2','FR'])if(has(x))L.push([x,x+'.2',x+'.7']);
+  if(has('FLS'))L.push(['FLS','FLS.5','FLS.6']);
+  for(const l of ['RL','GL','YL','WL','BZ'])if(has(l))L.push([l,l+'.1',l+'.2']);
+  return L}
+function settle(s){
+  const L=loads();
+  for(let i=0;i<40;i++){
+    const uf=new UF();for(const w of wires)uf.u(w.a,w.b);for(const [a,b] of BOND)uf.u(a,b);closedEdges(s,uf);
+    const r=uf.f('TB1.L1'),ss=uf.f('TB1.L2'),t=uf.f('TB1.L3');
+    if(r===ss||ss===t||r===t){
+      if(s.mccb){s.mccb=false;s.fault='단락이 일어나 MCCB가 트립됐습니다. 서로 다른 상이 붙은 곳을 찾아보세요.';continue}
+      s.fault='전원 쪽 단락: MCCB 1차측에서 상끼리 연결돼 있습니다.';s.coil={};return {}}
+    const ph=g=>g===r?'R':g===ss?'S':g===t?'T':null;
+    const prevSense=!!s.flsSense;s.flsSense=has('FLS')&&s.lvl&&uf.f('FLS.7')===uf.f('TB4.E1')&&uf.f('FLS.8')===uf.f('TB4.E2')&&uf.f('FLS.1')===uf.f('TB4.E3');
+    const on={};for(const [n,a,b] of L){const pa=ph(uf.f(a)),pb=ph(uf.f(b));on[n]=pa&&pb&&pa!==pb?1:0}
+    let changed=prevSense!==!!s.flsSense;for(const [n] of L){if(!!s.coil[n]!==!!on[n]){s.coil[n]=!!on[n];if(!on[n])s.el[n]=0;changed=true}}
+    if(!changed){
+      const mot=tb=>{const p=['U','V','W'].map(x=>ph(uf.f(tb+'.'+x)));if(p.every(x=>!x))return '정지';if(p.some(x=>!x)||new Set(p).size<3)return '결상';return '회전'};
+      on.M1=mot('TB2');on.M2=mot('TB3');return on}
+  }
+  s.fault='접점이 계속 붙었다 떨어집니다(채터링). 자기유지·인터록 배선을 확인하세요.';return {};
+}
+function tick(s,dt){
+  settle(s);
+  for(const t of ['T','T1','T2','FR']){if(!has(t))continue;if(s.coil[t])s.el[t]=(s.el[t]||0)+dt;else s.el[t]=0}
+  return settle(s);
+}
+function act(s,a){
+  if(a==='on'){s.mccb=true;s.fault=null}else if(a==='off')s.mccb=false;
+  else if(a==='trip')s.trip=true;else if(a==='reset')s.trip=false;
+  else if(a[0]==='+')s.pr[a.slice(1)]=true;else if(a[0]==='-')s.pr[a.slice(1)]=false;
+  else if(a.startsWith('ss:')){if(s.ss!==a.slice(3)){s.ss='OFF';settle(s)}s.ss=a.slice(3)}
+  else if(a.startsWith('lvl:'))s.lvl=a.slice(4)==='1';
+  else if(a.startsWith('ls1:'))s.ls1=a.slice(4)==='1';
+  else if(a.startsWith('ls2:'))s.ls2=a.slice(4)==='1';
+  else if(a.startsWith('w:')){let n=Math.round(+a.slice(2)/0.1),o;for(let i=0;i<n;i++)o=tick(s,0.1);return o}
+  return settle(s);
+}
+
+/* ---------- 그리기 ---------- */
+function tx(x,y,s,cls,anc){return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" class="${cls}" text-anchor="${anc||'middle'}">${s}</text>`}
+function drawDev(d){
+  const {x,y,w,h}=d;let s='';const cx=x+w/2,cy=y+h/2;
+  if(d.k==='12P'||d.k==='8P'){
+    s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" class="b-sock"/>`;
+    s+=`<rect x="${x+6}" y="${y+34}" width="${w-12}" height="${h-68}" rx="8" class="relay"/>`;
+    s+=tx(cx,cy+6,d.id,'t-dark-b');
+    s+=`<circle id="led-${d.id}" cx="${x+w-14}" cy="${y+42}" r="5" class="led"/>`;
+  }else if(d.k==='MCCB'){
+    s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" class="b-light"/>`;
+    s+=`<rect x="${cx-16}" y="${cy-26}" width="32" height="52" rx="4" class="b-dark"/><rect id="mccb-tog" x="${cx-10}" y="${cy-2}" width="20" height="22" rx="3" class="tog" data-act="mccb"/>`;
+    s+=tx(x+8,cy-14,'MCCB','t-light','start')+tx(cx+22,cy-16,'ON','t-light','start')+tx(cx+22,cy+24,'OFF','t-light','start');
+  }else if(d.k==='F'){
+    s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" class="b-dark"/>`;
+    for(const fx of [x+w*.25,x+w*.75])s+=`<rect x="${fx-9}" y="${y+34}" width="18" height="${h-68}" rx="3" class="glass"/><line x1="${fx}" y1="${y+38}" x2="${fx}" y2="${y+h-38}" class="fil"/>`;
+    s+=tx(cx,y-6,'F','lblb');
+  }else if(d.k==='TB'){
+    s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" class="b-dark"/>`;
+    for(let i=1;i<20;i++){const lx=x+w*i/20;s+=`<line x1="${lx}" y1="${y+4}" x2="${lx}" y2="${y+h-4}" stroke="#4b555e" stroke-width="1"/>`}
+    for(let i=1;i<=20;i++)s+=tx(x+w*(i-.5)/20,y+h/2+4,String(i),'tlab');
+    s+=tx(x-8,y+h/2+5,d.id,'lblb','end');
+  }else if(d.k==='XTB'){
+    s+=`<rect x="${d.x}" y="${d.y}" width="${d.w}" height="${d.h}" rx="5" class="b-dark"/>`;
+    {const rest=d.name.replace(d.id,'').trim();s+=d.o==='h'?tx(x+w+12,cy-2,d.id,'xname','start')+tx(x+w+12,cy+18,rest,'lbl','start'):tx(cx,y+h+28,d.id,'xname')+tx(cx,y+h+48,rest,'lbl')}
+  }else if(d.k==='SW'||d.k==='LAMP'){
+    const bx=d.bx,by=d.cy;
+    s+=`<circle cx="${bx}" cy="${by}" r="40" class="b-dark"/>`;
+    if(d.id==='SS')s+=`<g id="ssknob" data-press="SS" class="face"><circle cx="${bx}" cy="${by}" r="32" fill="#3a434c"/><rect x="${bx-6}" y="${by-28}" width="12" height="56" rx="3" fill="#e9ecef"/></g>`+tx(bx-30,by-46,'M','t-light')+tx(bx+30,by-46,'A','t-light');
+    else if(d.k==='SW')s+=`<circle id="face-${d.id}" data-press="${d.id}" cx="${bx}" cy="${by}" r="31" fill="${FACE[d.id]}" class="face"/>`;
+    else if(d.id==='BZ')s+=`<circle id="lens-BZ" cx="${bx}" cy="${by}" r="30" fill="#e8b21c" class="lens"/>`+tx(bx,by+5,'BZ','t-dark');
+    else s+=`<circle id="lens-${d.id}" cx="${bx}" cy="${by}" r="30" fill="${FACE[d.id]}" class="lens"/>`;
+    {const bx0=d.x+d.w*.55,bw=d.w*.43,sw=d.k==='SW',bh=sw?96:56;s+=`<rect x="${bx0.toFixed(1)}" y="${(by-bh/2).toFixed(1)}" width="${bw.toFixed(1)}" height="${bh}" rx="5" class="cblk"/>`;
+      if(sw)s+=`<line x1="${bx0.toFixed(1)}" y1="${by}" x2="${(bx0+bw).toFixed(1)}" y2="${by}" class="cdiv"/>`;
+      else s+=tx(bx0+bw/2,by+22,d.id==='BZ'?'부저 단자':'램프 단자','cblk-t');
+      s+=`<line x1="${(bx+30).toFixed(1)}" y1="${by}" x2="${bx0.toFixed(1)}" y2="${by}" class="cstem"/>`}
+    const B=BOXES.find(b=>b.ids.includes(d.id)),lx=B.left?B.x-14:B.x+B.W+14,an=B.left?'end':'start';
+    s+=tx(lx,by-2,d.id,'xname',an)+tx(lx,by+18,EXTNAME[d.id]||'','lbl',an);
+  }
+  if(d.k==='SW'||d.k==='LAMP'){for(const t of Object.keys(TERM)){const T=TERM[t];if(T.dev===d.id)s+=tx(T.x,T.y-15,T.lab,'tlab-l')}return s}
+  for(const t of Object.keys(TERM)){const T=TERM[t];if(T.dev!==d.id||d.k==='TB')continue;
+    const light=d.k==='MCCB'||d.k==='SW'||d.k==='LAMP';const ly=T.dir<0?T.y+21:T.y-13;
+    s+=tx(T.x,ly,T.lab,light?'tlab-l':'tlab')}
+  return s;
+}
+function saddles(P){let s='';for(let i=1;i<P.length;i++){const [x0,y0]=P[i-1],[x1,y1]=P[i],L=Math.hypot(x1-x0,y1-y0);if(L<200)continue;
+  const n=Math.floor(L/(170*S));for(let k=1;k<=n;k++){const f=k/(n+1),x=x0+(x1-x0)*f,y=y0+(y1-y0)*f,hz=Math.abs(y1-y0)<1;
+    s+=hz?`<rect x="${x-9}" y="${y-30}" width="18" height="60" rx="3" class="saddle"/>`:`<rect x="${x-30}" y="${y-9}" width="60" height="18" rx="3" class="saddle"/>`}}return s}
+function buildBoard(){
+  const f=v=>v.toFixed(1);
+  let s=`<svg id="bsvg" preserveAspectRatio="xMidYMid meet" viewBox="0 0 ${VW} ${VH}" xmlns="http://www.w3.org/2000/svg" class="mode-${mode}">
+  <defs><pattern id="gy" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#2f9a45"/><rect width="4.5" height="9" fill="#e6c619"/></pattern>
+  <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
+  s+=`<rect x="0" y="0" width="${VW}" height="${VH}" class="wood"/>`;
+  for(let i=0;i<40;i++)s+=`<rect x="0" y="${f(i*97+31+(i%3)*17)}" width="${VW}" height="${2+(i%2)}" class="grain"/>`;
+  s+=`<line x1="${MX(0)}" y1="0" x2="${MX(0)}" y2="${VH}" class="seam"/>`;
+  s+=`<rect x="${PX0-12}" y="${PY0-12}" width="${PW+24}" height="${PH+24}" rx="6" class="plate-edge"/><rect x="${PX0}" y="${PY0}" width="${PW}" height="${PH}" rx="4" class="plate"/>`;
+  s+=tx(PX0+PW-10,PY0+PH-10,'제어판 400 × 420','lbl','end');
+  for(const d of Object.values(DEV))if(!d.ext)s+=drawDev(d);
+  s+=`<g id="wires"></g><g class="conds">`;
+  for(const c of CONDS){const d='M'+c.pts.map(p=>f(p[0])+' '+f(p[1])).join('L');
+    if(c.type===3)s+=`<path d="${d}" class="cable"/>`;
+    else if(c.type===1)s+=`<path d="${d}" class="pe"/><path d="${d}" class="pe-hi"/>`;
+    else s+=`<path d="${d}" class="flex"/><path d="${d}" class="flex-rib"/>`;
+    s+=saddles(c.pts)}
+  s+=`<g transform="translate(${f(XJ[0])},${f(XJ[1])})"><polygon points="${[...Array(8)].map((_,i)=>{const a=Math.PI/8+i*Math.PI/4;return f(58*Math.cos(a))+','+f(58*Math.sin(a))}).join(' ')}" class="jbox"/><circle r="40" class="jin"/>${tx(0,8,'J','xname')}</g>`;
+  for(const B of BOXES){s+=`<rect x="${f(B.x)}" y="${f(B.y)}" width="${f(B.W)}" height="${f(B.H)}" rx="10" class="xbox"/><rect x="${f(B.x+7)}" y="${f(B.y+7)}" width="${f(B.W-14)}" height="${f(B.H-14)}" rx="6" class="xbox-in"/>`+tx(B.x+B.W/2,B.y+B.H-12,'뒷면 · 배선','xback');
+    if(B.cap)s+=`<circle cx="${f(B.cap.bx)}" cy="${f(B.cap.iy)}" r="30" class="b-dark"/><circle cx="${f(B.cap.bx)}" cy="${f(B.cap.iy)}" r="16" fill="#111"/>`+tx(B.left?B.x-14:B.x+B.W+14,B.cap.iy+5,'CAP','lbl',B.left?'end':'start')}
+  for(const d of Object.values(DEV))if(d.ext)s+=drawDev(d);
+  s+=`<clipPath id="xclip">${BOXES.map(B=>`<rect x="${f(B.x+3)}" y="${f(B.y+3)}" width="${f(B.W-6)}" height="${f(B.H-6)}" rx="8"/>`).join('')}${Object.values(DEV).filter(d=>d.k==='XTB').map(d=>`<rect x="${f(d.x)}" y="${f(d.y)}" width="${f(d.w)}" height="${f(d.h)}"/>`).join('')}</clipPath><g id="wiresX" clip-path="url(#xclip)"></g>`;
+  for(const [tb,x,y] of MOTORS){const m=tb==='TB2'?'M1':'M2';s+=`<g transform="translate(${f(x)},${f(y)})"><circle r="42" class="mbody"/><g id="fan-${m}" class="fan"><circle r="9" class="fanb"/>${[0,120,240].map(a=>`<path d="M0 -7 C 12 -15 22 -30 6 -36 C -3 -26 -4 -15 0 -7Z" class="fanb" transform="rotate(${a})"/>`).join('')}</g></g>`+tx(x,y+66,m,'xname')}
+  s+=`</g><g id="terms">`;
+  for(const id of Object.keys(TERM)){const T=TERM[id];
+    s+=`<g class="term" data-t="${id}" transform="translate(${f(T.x)},${f(T.y)})" tabindex="0" role="button" aria-label="${full(id)}"><circle r="13" class="hit"/><circle r="10.5" class="ring"/><circle r="6.5" class="screw"/><line x1="-3.5" y1="-3.5" x2="3.5" y2="3.5" class="slot"/><title>${full(id)}</title></g>`}
+  s+=`</g><path id="rubber" class="rubber" d=""/></svg>`;
+  $('#board').innerHTML=s;applyVB();
+}
+function wpath(A,B){const d=Math.hypot(B.x-A.x,B.y-A.y);const k=Math.min(140,22+d*.16);return `M${A.x.toFixed(1)} ${A.y.toFixed(1)}C${A.x.toFixed(1)} ${(A.y+A.dir*k).toFixed(1)} ${B.x.toFixed(1)} ${(B.y+B.dir*k).toFixed(1)} ${B.x.toFixed(1)} ${B.y.toFixed(1)}`}
+const CHS=[85,210,335].map(v=>PY0+v*S),CHT=PY0+18*S,CHB=PY0+402*S,SDL=PX0+16*S,SDR=PX0+384*S;
+function rpath(P,r=12){const f=v=>v.toFixed(1);let d=`M${f(P[0][0])} ${f(P[0][1])}`;
+  for(let i=1;i<P.length-1;i++){const [x0,y0]=P[i-1],[x1,y1]=P[i],[x2,y2]=P[i+1],l1=Math.hypot(x1-x0,y1-y0),l2=Math.hypot(x2-x1,y2-y1);
+    if(l1<.5||l2<.5){d+=`L${f(x1)} ${f(y1)}`;continue}const q=Math.min(r,l1/2,l2/2);
+    d+=`L${f(x1-(x1-x0)/l1*q)} ${f(y1-(y1-y0)/l1*q)}Q${f(x1)} ${f(y1)} ${f(x1+(x2-x1)/l2*q)} ${f(y1+(y2-y1)/l2*q)}`}
+  const L=P[P.length-1];return d+`L${f(L[0])} ${f(L[1])}`}
+function zone(t){const T=TERM[t];if(isTB(t))return T.id.endsWith('o')?{k:'out',side:T.dev==='TB5'?'top':'bot'}:{k:'in'};if(EXT.has(T.dev))return {k:'ext',r:ROUTE[T.dev]};return {k:'in'}}
+function chOf(T){if(T.dir<0){let c=CHT;for(const y of CHS)if(y<T.y)c=y;return c}for(const y of CHS)if(y>T.y)return y;return CHB}
+var TOFF={},LANE={};
+function calcToff(){TOFF={};LANE={};{const uf=new UF();for(const w of wires)uf.u(w.a,w.b);for(const [a,c] of BOND)uf.u(a,c);const ro={};let k=0;wires.forEach((w,i)=>{const r=uf.f(w.a);if(!(r in ro))ro[r]=k++;LANE[i]=((ro[r]%17)-8)*5.8})}const at={};wires.forEach((w,i)=>{(at[w.a]=at[w.a]||[]).push([i,w.b]);(at[w.b]=at[w.b]||[]).push([i,w.a])});
+  for(const t in at){const L=at[t];if(L.length<2||!TERM[t])continue;L.sort((p,q)=>((TERM[p[1]]||{}).x||0)-((TERM[q[1]]||{}).x||0));
+    const n=L.length,step=Math.min(7,16/(n-1));L.forEach(([i],k)=>{TOFF[i+'|'+t]=(k-(n-1)/2)*step})}}
+function route(a,b,i){
+  const za=zone(a),zb=zone(b),o=(i in LANE)?LANE[i]:(((i*7)%9)-4)*3.4;
+  if(za.k==='ext'&&zb.k==='out')return route(b,a,i);
+  const A0=TERM[a],B0=TERM[b],A={...A0,x:A0.x+(TOFF[i+'|'+a]||0)},B={...B0,x:B0.x+(TOFF[i+'|'+b]||0)};
+  if(za.k==='in'&&zb.k==='in'){const ca=chOf(A)+o,cb=chOf(B)+o;
+    if(Math.abs(ca-cb)<1)return rpath([[A.x,A.y],[A.x,ca],[B.x,ca],[B.x,B.y]]);
+    const sx=((A.x+B.x)/2<PX0+PW/2?SDL:SDR)+o;return rpath([[A.x,A.y],[A.x,ca],[sx,ca],[sx,cb],[B.x,cb],[B.x,B.y]])}
+  if(za.k==='out'&&zb.k==='ext'&&zb.r&&zb.r.side===za.side){const R=zb.r.pts,ch=(za.side==='top'?CHT:CHB)+o;
+    return rpath([[A.x,A.y],[A.x,ch],[R[0][0]+o,ch],...R.map(p=>[p[0]+o,p[1]+o]),[B.x,B.y]],18)}
+  return wpath(A,B)}
+function drawWires(){let s='',x='';calcToff();hlCalc();wires.forEach((w,i)=>{const d=route(w.a,w.b,i);s+=(i===pickedW||HLW.has(i)?`<path d="${d}" class="pickhl"/>`:'')+`<path d="${d}" class="halo"/><path d="${d}" class="whit" data-i="${i}"/><path d="${d}" class="wire${i===pickedW?' picked':''}" stroke="${WCOL[w.c][1]}"/>`;x+=(i===pickedW||HLW.has(i)?`<path d="${d}" class="pickhl"/>`:'')+`<path d="${d}" class="halo"/><path d="${d}" class="whit" data-i="${i}"/><path d="${d}" class="wire${i===pickedW?' picked':''}" stroke="${WCOL[w.c][1]}"/>`});$('#wires').innerHTML=s;const X=$('#wiresX');if(X)X.innerHTML=x}
+function termClasses(){const fs=focusNet?new Set(ENETS().find(n=>n.id===focusNet).t):null;
+  document.querySelectorAll('#terms .term').forEach(g=>{const t=g.dataset.t;g.classList.toggle('sel',t===sel);g.classList.toggle('over',an.cnt[t]>2);g.classList.toggle('focus',!!fs&&fs.has(t))})}
+
+/* ---------- 목록 ---------- */
+const STL={done:'완료',part:'일부',none:'미연결',err:'오결선'};
+var HLW=new Set();
+function netPath(A,B){const adj={},add=(a,c,l)=>{(adj[a]=adj[a]||[]).push([c,l]);(adj[c]=adj[c]||[]).push([a,l])};
+  wires.forEach((w,i)=>add(w.a,w.b,i));BOND.forEach(([a,c])=>add(a,c,-1));
+  const na=ENETS().find(n=>n.id===A),nb=ENETS().find(n=>n.id===B);if(!na||!nb)return null;
+  const dst=new Set(nb.t);if(dst.has('EOCR.10'))dst.add('EOCR.11');const src=[...na.t];if(src.includes('EOCR.10'))src.push('EOCR.11');
+  const prev=new Map();const q=[];for(const t of src){prev.set(t,null);q.push(t)}
+  while(q.length){const t=q.shift();if(dst.has(t)){const P=[];let c=t;while(c!=null){const p=prev.get(c);P.unshift(p?{t:c,via:p[1]}:{t:c,via:null});c=p?p[0]:null}return P}
+    for(const [n2,l] of adj[t]||[])if(!prev.has(n2)){prev.set(n2,[t,l]);q.push(n2)}}
+  return null}
+function hlCalc(){HLW=new Set();const n=focusNet;if(!n||!an||an.st[n]!=='err')return;for(const e of an.errors)if(e.nets.includes(n))for(const o of e.nets)if(o!==n){const P=netPath(n,o);if(P)P.forEach(s=>{if(s.via!=null&&s.via>=0)HLW.add(s.via)})}}
+function pathText(P){return P.map((s,k)=>(k?(s.via===-1?(isTB(s.t)?' ═(단자대 위·아래 통함)═ ':' ═(내부 연결)═ '):' ─전선─ '):'')+`<b>${full(s.t)}</b>`).join('')}
+function netWhy(id){const oth=new Set();for(const e of an.errors)if(e.nets.includes(id))e.nets.forEach(x=>{if(x!==id)oth.add(x)});
+  let h=`<span class="why">이 구간이 떨어져 있어야 할 <b>${[...oth].join(', ')}</b> 구간과 실제로 이어져 있습니다.`;
+  for(const o of oth){const P=netPath(id,o);if(P)h+=`<br>이어진 길: ${pathText(P)}`}
+  return h+'<br><span class="whyt">이 줄을 누르면 문제의 선이 배선판에 노란색으로 표시됩니다.</span></span>'}
+function renderList(){let s='',g='';
+  for(const n of ENETS()){if(n.grp!==g){g=n.grp;s+=`<li class="gh">${g}</li>`}
+    s+=`<li class="n st-${an.st[n.id]}${focusNet===n.id?' focus':''}" data-net="${n.id}" tabindex="0"><span class="no">${n.id}</span><span class="path">${n.t.map(full).join(' – ')}</span><span class="pill">${STL[an.st[n.id]]}</span>${an.st[n.id]==='err'?netWhy(n.id):''}</li>`}
+  $('#nets').innerHTML=s;$('#stats').innerHTML=`<b>${an.done}</b>/${an.total} 구간 · 전선 <b>${wires.length}</b>가닥`}
+function say(h){$('#status').innerHTML=h;const b=$('#bstatus');if(b){b.innerHTML=h;b.hidden=!h}}
+function refresh(){pickedW=null;const db=$('#delBtn');if(db)db.hidden=true;an=analyze();drawWires();termClasses();renderList();if(mode==='test')runSim()}
+
+/* ---------- 상호작용 ---------- */
+function snapshot(){hist.push(JSON.stringify(wires));if(hist.length>80)hist.shift()}
+function clickTerm(t){
+  if(mode!=='wire')return;
+  const full2=x=>(an.cnt[x]||0)>=2;
+  if(!sel){if(full2(t)){say(`<span style="color:var(--err)"><b>${full(t)}</b> 단자에는 이미 2가닥이 물려 있습니다. 한 단자에는 2가닥까지만 연결할 수 있습니다.</span>`);return}sel=t;say(`<b>${full(t)}</b> 선택됨 · 이어 줄 단자를 누르세요.`)}
+  else if(sel===t){sel=null;say('선택을 취소했습니다.')}
+  else{
+    if(wires.some(w=>(w.a===sel&&w.b===t)||(w.a===t&&w.b===sel))){say('이미 두 단자 사이에 전선이 있습니다.');sel=null}
+    else if(full2(t)){say(`<span style="color:var(--err)"><b>${full(t)}</b> 단자에는 이미 2가닥이 물려 있어 연결할 수 없습니다. 다른 단자에서 나눠 주세요. (<b>${full(sel)}</b>는 계속 선택되어 있습니다)</span>`);return}
+    else{snapshot();wires.push({a:sel,b:t,c:color});save();
+      const warn=[];const over=[sel,t].filter(x=>(an.cnt[x]||0)+1>2);if(over.length)warn.push(`${over.map(full).join(', ')} 단자에 3가닥 이상`);
+      if(isExt(sel)!==isExt(t)&&!isTB(sel)&&!isTB(t))warn.push('제어판 밖 기구는 TB5·TB6를 거쳐야 합니다');
+      say(`<b>${full(sel)}</b> ↔ <b>${full(t)}</b> 연결${warn.length?` · <span style="color:var(--err)">${warn.join(' · ')}</span>`:''}`);sel=null}
+  }
+  $('#rubber').setAttribute('d','');refresh();
+}
+function svgPt(e){const svg=$('#bsvg');const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())}
+/* ---------- 이동·확대 ---------- */
+let vb={x:0,y:0,w:VW,h:VH};
+const BW=$('#boardWrap');
+function wsz(){const r=BW.getBoundingClientRect();return {w:r.width||1,h:r.height||1,l:r.left,t:r.top}}
+function applyVB(){const s=$('#bsvg');if(s)s.setAttribute('viewBox',`${vb.x.toFixed(2)} ${vb.y.toFixed(2)} ${vb.w.toFixed(2)} ${vb.h.toFixed(2)}`)}
+function kFit(){const W=wsz();return Math.min(W.w/VW,W.h/VH)}
+function clampK(k){return Math.max(kFit()*.6,Math.min(4,k))}
+function clampPan(){const mx=vb.w*.5,my=vb.h*.5;vb.x=Math.min(Math.max(vb.x,-mx),VW-vb.w+mx);vb.y=Math.min(Math.max(vb.y,-my),VH-vb.h+my);if(vb.w>VW+2*mx)vb.x=(VW-vb.w)/2;if(vb.h>VH+2*my)vb.y=(VH-vb.h)/2}
+function setK(k,px,py,sx,sy){const W=wsz();vb.w=W.w/k;vb.h=W.h/k;vb.x=px-sx/k;vb.y=py-sy/k;clampPan();applyVB()}
+function fitRect(x0,y0,x1,y1){const W=wsz(),k=clampK(Math.min(W.w/(x1-x0),W.h/(y1-y0)));setK(k,(x0+x1)/2,(y0+y1)/2,W.w/2,W.h/2)}
+function fitPanel(){fitRect(PX0-40,PY0-40,PX0+PW+40,PY0+PH+40)}
+function fitZoom(){const W=wsz(),k=kFit();vb.w=W.w/k;vb.h=W.h/k;vb.x=(VW-vb.w)/2;vb.y=(VH-vb.h)/2;applyVB()}
+function zoomAt(f,cx,cy){const W=wsz(),k=W.w/vb.w,sx=cx-W.l,sy=cy-W.t;setK(clampK(k*f),vb.x+sx/k,vb.y+sy/k,sx,sy)}
+function zoomCenter(f){const W=wsz();zoomAt(f,W.l+W.w/2,W.t+W.h/2)}
+function centerOn(x,y){const W=wsz();let k=W.w/vb.w;if(k<.75)k=clampK(1);setK(k,x,y,W.w/2,W.h/2)}
+let lastSize=null;
+if(window.ResizeObserver)new ResizeObserver(()=>{const W=wsz();if(!lastSize){lastSize=W;return}const k=lastSize.w/vb.w,cx=vb.x+vb.w/2,cy=vb.y+vb.h/2;lastSize=W;setK(k,cx,cy,W.w/2,W.h/2)}).observe(BW);
+
+const ptrs=new Map();let gest=null,boardPress=null;
+BW.addEventListener('pointerdown',e=>{
+  if(e.target.closest('.zoom,.schwin,.swtab,.delbtn'))return;
+  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  try{BW.setPointerCapture(e.pointerId)}catch(_){}
+  if(ptrs.size===2){if(boardPress){press(boardPress,false);boardPress=null}
+    const [a,b]=[...ptrs.values()];gest={type:'pinch',d:Math.hypot(a.x-b.x,a.y-b.y)||1,mx:(a.x+b.x)/2,my:(a.y+b.y)/2,vb:{...vb}};return}
+  if(ptrs.size>2)return;
+  if(mode==='test'){const f=e.target.closest('[data-press]');if(f&&f.dataset.press!=='SS'){e.preventDefault();boardPress=f.dataset.press;press(boardPress,true);gest={type:'press'};return}}
+  gest={type:'tap',x0:e.clientX,y0:e.clientY,target:e.target,vb:{...vb},moved:false};
+});
+BW.addEventListener('pointermove',e=>{
+  if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(gest&&gest.type==='pinch'&&ptrs.size>=2){const [a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y),mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
+    const W=wsz(),k0=W.w/gest.vb.w,nk=clampK(k0*d/gest.d);
+    setK(nk,gest.vb.x+(gest.mx-W.l)/k0,gest.vb.y+(gest.my-W.t)/k0,mx-W.l,my-W.t);return}
+  if(gest&&gest.type==='tap'&&ptrs.size===1){const dx=e.clientX-gest.x0,dy=e.clientY-gest.y0;
+    if(!gest.moved&&Math.hypot(dx,dy)>(e.pointerType==='mouse'?4:9)){gest.moved=true;BW.classList.add('panning')}
+    if(gest.moved){const k=wsz().w/gest.vb.w;vb.x=gest.vb.x-dx/k;vb.y=gest.vb.y-dy/k;clampPan();applyVB()}}
+  if(sel&&mode==='wire'&&e.pointerType==='mouse'&&!(gest&&gest.moved)){const p=svgPt(e),A=TERM[sel];$('#rubber').setAttribute('d',`M${A.x} ${A.y}L${p.x} ${p.y}`)}
+});
+function endPtr(e){
+  ptrs.delete(e.pointerId);BW.classList.remove('panning');
+  if(!gest)return;
+  if(gest.type==='press'){if(boardPress){press(boardPress,false);boardPress=null}gest=null;return}
+  if(gest.type==='pinch'){gest=ptrs.size?{type:'none'}:null;return}
+  if(gest.type==='tap'&&!gest.moved&&e.type==='pointerup')tapAt(gest.target);
+  if(!ptrs.size)gest=null;
+}
+BW.addEventListener('pointerup',endPtr);['gesturestart','gesturechange'].forEach(t=>BW.addEventListener(t,e=>e.preventDefault()));BW.addEventListener('pointercancel',endPtr);
+BW.addEventListener('wheel',e=>{if(e.target.closest('.zoom,.schwin,.swtab'))return;e.preventDefault();
+  const mouseWheel=!e.ctrlKey&&e.deltaX===0&&Math.abs(e.deltaY)>=40&&e.deltaMode===0&&Number.isInteger(e.deltaY);
+  if(e.ctrlKey||mouseWheel||e.deltaMode!==0)zoomAt(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0016)),e.clientX,e.clientY);
+  else{const k=wsz().w/vb.w;vb.x+=e.deltaX/k;vb.y+=e.deltaY/k;clampPan();applyVB()}},{passive:false});
+function tapAt(t){
+  const term=t.closest&&t.closest('.term');
+  if(mode==='wire'){const wh=t.closest&&t.closest('.whit');
+    if(term){if(pickedW!=null)pickWire(null);clickTerm(term.dataset.t)}
+    else if(sel){sel=null;$('#rubber').setAttribute('d','');say('선택을 취소했습니다.');termClasses()}
+    else if(wh)pickWire(+wh.dataset.i);
+    else if(pickedW!=null){pickWire(null);say('선 선택을 취소했습니다.')}
+    return}
+  if(mode==='del'){const w=t.closest('.whit');if(w){snapshot();const [x]=wires.splice(+w.dataset.i,1);save();say(`${full(x.a)} ↔ ${full(x.b)} 전선을 삭제했습니다.`);refresh()}return}
+  if(mode==='test'){const f=t.closest('[data-press="SS"]');if(f){act(sim,'ss:'+(sim.ss==='A'?'M':'A'));runSim();return}
+    if(t.closest('[data-act="mccb"]'))toggleMccb()}
+}
+let pickedW=null;
+function pickWire(i){pickedW=(i==null||!wires[i])?null:i;drawWires();$('#delBtn').hidden=pickedW==null;
+  if(pickedW!=null){const w=wires[pickedW];say(`<b>${full(w.a)}</b> ↔ <b>${full(w.b)}</b> 선을 골랐습니다. ‘선택한 선 삭제’를 누르거나 빈 곳을 눌러 취소하세요.`)}}
+$('#delBtn').onclick=()=>{if(pickedW==null||!wires[pickedW])return;snapshot();const [x]=wires.splice(pickedW,1);save();refresh();say(`${full(x.a)} ↔ ${full(x.b)} 선을 삭제했습니다. 되돌리기로 복구할 수 있습니다.`)};
+document.addEventListener('keydown',e=>{if((e.key==='Delete'||e.key==='Backspace')&&pickedW!=null&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();$('#delBtn').click()}});
+$('#zIn').onclick=()=>zoomCenter(1.35);
+$('#zOut').onclick=()=>zoomCenter(1/1.35);
+$('#zFit').onclick=fitZoom;$('#zPanel').onclick=fitPanel;
+function setFull(on){const w=$('#work');w.classList.toggle('full',on);document.body.style.overflow=on?'hidden':'';$('#zFull').textContent=on?'닫기':'전체 화면';
+  setTimeout(()=>{fitPanel();const sw=document.getElementById('schWin');if(sw&&!sw.hidden&&typeof swFit==='function')swFit()},150)}
+const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
+$('#zFull').onclick=()=>{const on=!$('#work').classList.contains('full');setFull(on);
+  try{const de=document.documentElement;
+    if(on){const r=de.requestFullscreen||de.webkitRequestFullscreen;if(r){const p=r.call(de);if(p&&p.catch)p.catch(()=>{})}}
+    else if(fsEl()){const x=document.exitFullscreen||document.webkitExitFullscreen;const p=x.call(document);if(p&&p.catch)p.catch(()=>{})}
+  }catch(_){}};
+['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,()=>{if(!fsEl()&&$('#work').classList.contains('full'))setFull(false);else setTimeout(fitPanel,150)}));
+$('#board').addEventListener('keydown',e=>{const term=e.target.closest('.term');if(term&&(e.key==='Enter'||e.key===' ')){e.preventDefault();clickTerm(term.dataset.t)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sel){sel=null;$('#rubber').setAttribute('d','');say('선택을 취소했습니다.');termClasses()}});
+function setFocus(n){focusNet=focusNet===n?null:n;refresh();
+  if(focusNet){const net=NETS.find(x=>x.id===n);say(`<b>${n}</b>: ${net.t.map(full).join(' → ')}${net.t.some(isExt)?' · 제어판 밖 단자는 TB5·TB6 경유':''}`);scrollToTerm(net.t[0])}}
+$('#nets').addEventListener('click',e=>{const li=e.target.closest('li.n');if(li)setFocus(li.dataset.net)});
+$('#nets').addEventListener('keydown',e=>{const li=e.target.closest('li.n');if(li&&(e.key==='Enter'||e.key===' ')){e.preventDefault();setFocus(li.dataset.net)}});
+function scrollToTerm(t){const T=TERM[t];if(T)centerOn(T.x,T.y)}
+
+function setMode(m){mode=m;sel=null;const r=$('#rubber');if(r)r.setAttribute('d','');
+  document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));
+  $('#bsvg').setAttribute('class','mode-'+m);$('#simbar').hidden=m!=='test';$('#wireRow').hidden=m==='test';
+  clearInterval(timer);timer=null;
+  if(m==='test'){say('MCCB를 투입한 뒤 버튼을 길게 누르면 누르는 동안만 접점이 닫힙니다. 제어판 그림의 버튼·셀렉터도 누를 수 있습니다.');runSim();timer=setInterval(()=>{simOut=tick(sim,0.1);applyVisuals(simOut);renderSimBar()},100)}
+  else{applyVisuals(null);say(m==='del'?'지울 전선을 누르세요.':'단자 두 개를 차례로 눌러 전선을 연결하세요.')}
+  termClasses()}
+document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
+$('#undo').addEventListener('click',()=>{if(!hist.length){say('되돌릴 작업이 없습니다.');return}wires=JSON.parse(hist.pop());save();say('한 단계 되돌렸습니다.');refresh()});
+function twoStep(btn,label,fn){let t=null;const orig=btn.textContent;btn.addEventListener('click',()=>{
+  if(btn.classList.contains('armed')){clearTimeout(t);btn.classList.remove('armed');btn.textContent=orig;fn()}
+  else{btn.classList.add('armed');btn.textContent=label;t=setTimeout(()=>{btn.classList.remove('armed');btn.textContent=orig},3000)}})}
+twoStep($('#clear'),'한 번 더 누르면 모두 지움',()=>{snapshot();wires=[];save();say('모든 전선을 지웠습니다. 되돌리기로 복구할 수 있습니다.');refresh()});
+twoStep($('#answer'),'한 번 더 누르면 덮어씀',()=>{snapshot();wires=answerWires();save();say(`모범 배선을 채웠습니다 (${wires.length}가닥). 주회로 갈·흑·회, 보호도체 녹황, 보조회로 황색입니다.`);refresh()});
+
+$('#check').addEventListener('click',()=>{
+  const r=$('#report');r.hidden=false;
+  const inc=NETS.filter(n=>an.st[n.id]==='part'||an.st[n.id]==='none');
+  let h='<h3>배선 검사 결과<button class="btn rclose">닫기</button></h3>';
+  if(!inc.length&&!an.errors.length&&!an.stray.length&&!an.bypass.length)h+=`<p class="ok">도면과 배선이 모두 일치합니다 (${an.total}/${an.total}). ‘동작 시험’에서 자동 검사를 돌려 보세요.</p>`;
+  else h+=`<p>완료 <b>${an.done}</b>/${an.total} 구간 · 전선 ${wires.length}가닥</p>`;
+  if(an.errors.length)h+=`<p class="bad">서로 다른 구간이 붙음 ${an.errors.length}곳</p><ul>`+an.errors.map(e=>`<li>${e.nets.join(' · ')} (${e.terms.map(full).join(', ')})</li>`).join('')+'</ul>';
+  if(an.bypass.length)h+=`<p class="bad">TB5·TB6를 거치지 않은 배선 (실격 사유)</p><ul>`+an.bypass.map(w=>`<li>${full(w.a)} ↔ ${full(w.b)}</li>`).join('')+'</ul>';
+  if(an.stray.length)h+=`<p class="bad">모범 배선에 없는 단자 사용</p><ul><li>${[...new Set(an.stray)].map(full).join(', ')}</li></ul><p style="color:var(--muted)">같은 기능의 다른 접점(예: 릴레이 1-3 대신 8-6)을 썼다면 동작 자동 검사로 확인하세요.</p>`;
+  if(an.over.length)h+=`<p class="bad">한 단자에 3가닥 이상 (금지)</p><ul><li>${an.over.map(full).join(', ')}</li></ul>`;
+  if(inc.length)h+='<p>남은 구간</p><ul>'+inc.slice(0,6).map(n=>`<li><b>${n.id}</b> ${n.t.map(full).join(' – ')}</li>`).join('')+(inc.length>6?`<li>외 ${inc.length-6}개 (왼쪽 ‘배선 진행’ 목록 참고)</li>`:'')+'</ul>';
+  r.innerHTML=h;r.scrollIntoView({block:'nearest',behavior:'smooth'});
+});
+
+/* ---------- 동작 시험 화면 ---------- */
+function runSim(){simOut=settle(sim);applyVisuals(simOut);renderSimBar()}
+function press(id,v){if(!has(id))return;sim.pr[id]=v;runSim()}
+function toggleMccb(){sim.mccb=!sim.mccb;if(sim.mccb)sim.fault=null;runSim()}
+function applyVisuals(o){
+  for(const L of ['RL','GL','YL','WL','BZ']){const el=document.getElementById('lens-'+L);if(el)el.classList.toggle('on',!!(o&&o[L]))}
+  document.querySelectorAll('.led').forEach(l=>{const id=l.id.slice(4);l.classList.toggle('on',!!(o&&o[id]))});
+  const tog=$('#mccb-tog');if(tog){const d=DEV.MCCB;tog.setAttribute('y',d.y+d.h/2+(o&&sim.mccb?-22:-2))}
+  for(const m of ['M1','M2']){const f=document.getElementById('fan-'+m);if(f)f.setAttribute('class','fan'+(o&&o[m]==='회전'?' run':''))}
+  document.querySelectorAll('.face[id^="face-"]').forEach(f=>f.classList.toggle('down',!!(o&&sim.pr[f.dataset.press])));
+  const k=$('#ssknob rect');if(k){const d=DEV.SS;k.setAttribute('transform',`rotate(${sim.ss==='A'?40:-40} ${d.x+d.w/2} ${d.y+52})`)}
+}
+function buildSimBar(){
+  let s='<button class="btn" id="s-mccb">MCCB 투입</button>';
+  if(cur.g==='F')s+='<button class="btn" id="s-ss">SS: 수동(M)</button><button class="btn" id="s-lvl">수위 감지 OFF</button>';
+  for(const p of ['PB0','PB1','PB2'])if(has(p))s+=`<button class="pbtn" data-pb="${p}" style="background:${FACE[p]}">${p}</button>`;
+  if(cur.g==='L')s+='<button class="btn" id="s-ls1">LS1 감지 OFF</button><button class="btn" id="s-ls2">LS2 감지 OFF</button>';
+  s+='<button class="btn" id="s-trip">EOCR 트립</button><button class="btn" id="s-reset">EOCR 복귀</button><span class="sp"></span><button class="btn primary" id="s-auto">동작 자동 검사</button>';
+  $('#simBtns').innerHTML=s;
+  $('#s-mccb').onclick=toggleMccb;
+  if(cur.g==='F'){$('#s-ss').onclick=()=>{act(sim,'ss:'+(sim.ss==='A'?'M':'A'));runSim()};$('#s-lvl').onclick=()=>{sim.lvl=!sim.lvl;runSim()}}
+  else{$('#s-ls1').onclick=()=>{sim.ls1=!sim.ls1;runSim()};$('#s-ls2').onclick=()=>{sim.ls2=!sim.ls2;runSim()}}
+  $('#s-trip').onclick=()=>{sim.trip=true;runSim()};$('#s-reset').onclick=()=>{sim.trip=false;runSim()};
+  $('#s-auto').onclick=autoTest;
+  document.querySelectorAll('.pbtn').forEach(b=>{const id=b.dataset.pb;
+    b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture&&b.setPointerCapture(e.pointerId);press(id,true)});
+    const up=()=>{if(sim.pr[id])press(id,false)};
+    b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up);
+    b.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();press(id,true)}});
+    b.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')press(id,false)})});
+  $('#tset').textContent=tset();
+}
+const LAMPC={RL:'#e0453a',GL:'#35a65a',YL:'#e8b21c',WL:'#c9ced3',BZ:'#e8b21c'};
+function renderSimBar(){
+  const o=simOut||{};$('#s-mccb').textContent=sim.mccb?'MCCB 차단':'MCCB 투입';$('#s-mccb').classList.toggle('on',sim.mccb);
+  if(cur.g==='F'){$('#s-ss').textContent=sim.ss==='A'?'SS: 자동(A)':'SS: 수동(M)';$('#s-ss').classList.toggle('on',sim.ss==='A');$('#s-lvl').textContent=sim.lvl?'수위 감지 ON':'수위 감지 OFF';$('#s-lvl').classList.toggle('on',sim.lvl)}
+  else{$('#s-ls1').textContent=sim.ls1?'LS1 감지 ON':'LS1 감지 OFF';$('#s-ls1').classList.toggle('on',sim.ls1);$('#s-ls2').textContent=sim.ls2?'LS2 감지 ON':'LS2 감지 OFF';$('#s-ls2').classList.toggle('on',sim.ls2)}
+  document.querySelectorAll('.pbtn').forEach(b=>b.classList.toggle('down',!!sim.pr[b.dataset.pb]));
+  const chips=[];
+  for(const [n] of loads()){if(n==='EOCR')continue;const lamp=LAMPC[n];const on=!!o[n];
+    let t=lamp?(n==='BZ'?(on?'동작':'정지'):(on?'점등':'소등')):(on?'여자':'소자');
+    if(on&&/^T/.test(n))t+=` ${Math.min(sim.el[n]||0,tset()).toFixed(1)}s`;
+    chips.push(`<span class="chip${on?' on':''}"><i style="${on?'background:'+(lamp||'var(--ok)'):''}"></i>${n} ${t}</span>`)}
+  for(const m of ['M1','M2']){const v=o[m]||'정지';chips.push(`<span class="chip${v==='회전'?' on':''}"><i style="${v==='회전'?'background:var(--accent)':v==='결상'?'background:var(--err)':''}"></i>${m} ${v}</span>`)}
+  if(cur.g==='F'&&sim.lvl&&!sim.flsSense&&sim.coil.FLS)chips.push('<span class="chip" style="color:var(--err)">FLS 전극(E1·E2·E3) 배선 확인</span>');
+  $('#readout').innerHTML=chips.join('');$('#fault').textContent=sim.fault||'';
+}
+function stateName(k,v){if(k==='BZ')return v?'동작':'정지';if(LAMPC[k])return v?'점등':'소등';return v?'여자':'소자'}
+function extraScen(){const S=cur.s,ti=S.findIndex(x=>x[1]==='trip');if(ti<0)return [];
+  const si=S.findIndex(x=>/MC[12]=1/.test(x[2]));if(si<0||si>ti)return [];
+  const pre=S.slice(0,si+1).map(x=>x[1]).join(' ');const mcs=[...new Set((S[si][2].match(/MC[12]=1/g)||[]).map(x=>x.slice(0,3)))];
+  const texp=S[ti][2]+' '+mcs.map(m=>m+'=0').join(' ');const ri=S.findIndex(x=>x[1]==='reset');
+  const L=[['(추가) 운전 중 EOCR 트립 → 전동기 정지',['+PB0 -PB0','reset',pre,'trip'].join(' ').replace(/^\s+/,''),texp]];
+  if(ri>=0)L.push(['(추가) 트립 후 복귀',S[ri][1],S[ri][2]]);return L}
+function autoTest(){
+  const s=freshSim();let pass=0,rows='';const SC=[...cur.s,...extraScen()];
+  for(const [label,acts,exp] of SC){
+    let o;s.fault=null;for(const a of acts.split(' '))o=act(s,a);
+    const bad=[];for(const kv of exp.split(' ')){const [k,v]=kv.split('=');const want=v==='1';if(!!(o&&o[k])!==want)bad.push(`${k} ${stateName(k,want)} 기대 → 실제 ${stateName(k,!!(o&&o[k]))}`)}
+    if(s.fault)bad.unshift(s.fault);if(!bad.length)pass++;
+    rows+=`<tr><td>${label}</td><td>${bad.length?`<span class="bad">불합격</span><br>${bad.join('<br>')}`:'<span class="ok">통과</span>'}</td></tr>`}
+  const r=$('#report');r.hidden=false;
+  r.innerHTML=`<h3>동작 자동 검사 · ${pass}/${SC.length} 통과<button class="btn rclose">닫기</button></h3><p>${pass===SC.length?'<span class="ok">공개도면의 동작 사항을 모두 만족합니다.</span>':'지금 배선 그대로 동작 사항 순서를 재현한 결과입니다. 불합격 단계를 회로도에서 따라가 보세요.'}</p><div class="tblwrap"><table class="steps"><tr><th>시험 순서</th><th>결과</th></tr>${rows}</table></div>`;
+  r.scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+
+/* ---------- 확대·선택·초기화 ---------- */
+$('#wideBtn').onclick=()=>{const l=$('#layout');l.classList.toggle('wide');$('#wideBtn').textContent=l.classList.contains('wide')?'나란히 보기':'크게 보기';fitZoom()};
+$('#imgZoom').onclick=()=>{const s=$('#sch');s.classList.toggle('big');$('#imgZoom').textContent=s.classList.contains('big')?'원래 크기':'확대'};
+function swatches(){let s='<span class="lab">전선 색</span>';for(const [k,[n,c]] of Object.entries(WCOL))s+=`<button class="sw" data-c="${k}" aria-pressed="${k===color}"><span style="background:${k==='E'?'repeating-linear-gradient(45deg,#2f9a45 0 4px,#e6c619 4px 8px)':c}"></span>${n}</button>`;
+  $('#swatches').innerHTML=s;document.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{color=b.dataset.c;swatches();say(`전선 색: <b>${WCOL[color][0]}</b>`)})}
+function pick(){$('#pick').innerHTML=Object.keys(D).map(k=>`<option value="${k}"${+k===curNo?' selected':''}>공개도면 ${k} · ${D[k].tag}${fetchS('ekw2-'+k)?' · 저장됨':''}</option>`).join('')}
+function renderOps(){const L=OPS[curNo]||[];$('#ops').innerHTML=L.map(l=>`<li class="${/^[가-마]\)/.test(l)?'h':'s'}">${l.replace(/</g,'&lt;')}</li>`).join('')}
+function open(no){
+  no=+no;clearInterval(timer);timer=null;
+  build(no);store('ekw2-cur',no);sel=null;focusNet=null;hist=[];sim=freshSim();simOut=null;
+  const w=load();let first=false;if(w)wires=w;else{wires=answerWires(['M1','M2','M3']);first=true}const wasSaved=!!w&&w.length>0;
+  pick();$('#grpTag').textContent=cur.g==='F'?'플로트레스·셀렉터·플리커':'리밋스위치·타이머 2개';
+  $('#schTitle').textContent=`공개도면 ${no} · 시퀀스 회로도`;$('#schImg').src=`img/d${String(no).padStart(2,'0')}.png`;$('#schImg').alt=`공개도면 ${no} 시퀀스 회로도`;swLoad(no);
+  renderOps();buildBoard();buildSimBar();$('#report').hidden=true;
+  refresh();setMode(mode);requestAnimationFrame(fitPanel);
+  if(wasSaved)say(`저장해 둔 작업을 불러왔습니다 · 전선 ${wires.length}가닥. 이어서 하시면 됩니다.`);if(first)say('예시로 전원 인입 3가닥(TB1 → TB5 → MCCB)을 연결해 두었습니다. 회로도를 보며 나머지를 이어 보세요.');
+}
+/* ---------- 떠 있는 회로도 창 ---------- */
+const SW=$('#schWin'),SB=$('#swBody'),SI=$('#swImg');let iz={k:1,x:0,y:0},swFitted=false;
+function swApply(){SI.style.transform=`translate(${iz.x.toFixed(1)}px,${iz.y.toFixed(1)}px) scale(${iz.k.toFixed(4)})`;memoPos();pqPos()}
+function swFit(){const w=SB.clientWidth,h=SB.clientHeight,nw=SI.naturalWidth,nh=SI.naturalHeight;if(!nw||!w)return;const bb=(typeof pqBox==='function')?pqBox():null;if(bb){iz.k=Math.min(w/(bb[2]-bb[0]),h/(bb[3]-bb[1]));iz.x=(w-(bb[2]+bb[0])*iz.k)/2;iz.y=(h-(bb[3]+bb[1])*iz.k)/2}else{iz.k=Math.min(w/nw,h/nh);iz.x=(w-nw*iz.k)/2;iz.y=(h-nh*iz.k)/2}swApply();swFitted=true}
+function swZoom(f,cx,cy){const r=SB.getBoundingClientRect();if(cx==null){cx=r.left+r.width/2;cy=r.top+r.height/2}const px=cx-r.left,py=cy-r.top,nk=Math.max(.03,Math.min(5,iz.k*f));iz.x=px-(px-iz.x)*nk/iz.k;iz.y=py-(py-iz.y)*nk/iz.k;iz.k=nk;swApply()}
+function swLoad(no){memoLoad(no);pqLoad(no);if(window.layLoad)layLoad(no);$('#swTitle').textContent=`공개도면 ${no} 회로도`;swFitted=false;SI.onload=()=>{if(!SW.hidden)swFit()};SI.src=`img/d${String(no).padStart(2,'0')}.png`}
+function swShow(on){SW.hidden=!on;$('#swTab').hidden=on;$('#zSch').classList.toggle('on',on);store('ekw2-sw',on?'1':'0');if(on)requestAnimationFrame(()=>{if(!swFitted)swFit()})}
+$('#zSch').onclick=()=>swShow(SW.hidden);$('#swClose').onclick=()=>swShow(false);$('#swTab').onclick=()=>swShow(true);
+$('#swMax').onclick=()=>{const on=!SW.classList.contains('max');SW.classList.toggle('max',on);$('#swMax').textContent=on?'작게':'전체';requestAnimationFrame(swFit)};
+$('#swPlus').onclick=()=>swZoom(1.35);$('#swMinus').onclick=()=>swZoom(1/1.35);$('#swFitB').onclick=swFit;
+const SIZES=[.32,.5,.72];let swSz=1;
+$('#swSize').onclick=()=>{swSz=(swSz+1)%3;SW.style.height=(SIZES[swSz]*100)+'%';const b=BW.getBoundingClientRect(),r=SW.getBoundingClientRect();if(r.bottom>b.bottom)SW.style.top=Math.max(0,b.height-r.height-4)+'px';requestAnimationFrame(swFit)};
+const swPt=new Map();let swG=null;
+SB.addEventListener('pointerdown',e=>{e.stopPropagation();swPt.set(e.pointerId,{x:e.clientX,y:e.clientY});try{SB.setPointerCapture(e.pointerId)}catch(_){}
+  if(swPt.size===2){const [a,b]=[...swPt.values()];swG={t:'p',d:Math.hypot(a.x-b.x,a.y-b.y)||1,k:iz.k}}else swG={t:'m',x:e.clientX,y:e.clientY,ix:iz.x,iy:iz.y}});
+SB.addEventListener('pointermove',e=>{if(!swPt.has(e.pointerId))return;swPt.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(swG&&swG.t==='p'&&swPt.size>=2){const [a,b]=[...swPt.values()],d=Math.hypot(a.x-b.x,a.y-b.y);swZoom((swG.k*d/swG.d)/iz.k,(a.x+b.x)/2,(a.y+b.y)/2)}
+  else if(swG&&swG.t==='m'){iz.x=swG.ix+e.clientX-swG.x;iz.y=swG.iy+e.clientY-swG.y;swApply()}});
+const swEnd=e=>{swPt.delete(e.pointerId);if(swPt.size===1){const [p]=[...swPt.values()];swG={t:'m',x:p.x,y:p.y,ix:iz.x,iy:iz.y}}else if(!swPt.size)swG=null};
+SB.addEventListener('pointerup',swEnd);SB.addEventListener('pointercancel',swEnd);SB.addEventListener('dblclick',swFit);
+SW.addEventListener('wheel',e=>{e.preventDefault();e.stopPropagation();if(e.target.closest('.sw-b'))swZoom(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0018)),e.clientX,e.clientY)},{passive:false});
+function swDrag(el,fn){el.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;e.preventDefault();e.stopPropagation();
+  const b=BW.getBoundingClientRect(),r=SW.getBoundingClientRect(),s={x:e.clientX,y:e.clientY,l:r.left-b.left,t:r.top-b.top,w:r.width,h:r.height,bw:b.width,bh:b.height};
+  SW.style.left=s.l+'px';SW.style.top=s.t+'px';SW.style.right='auto';SW.style.width=s.w+'px';SW.style.height=s.h+'px';
+  try{el.setPointerCapture(e.pointerId)}catch(_){}
+  const mv=ev=>fn(s,ev.clientX-s.x,ev.clientY-s.y),up=()=>{el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);if(el.id==='swGrip')swFit()};
+  el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)})}
+swDrag($('#swHead'),(s,dx,dy)=>{SW.style.left=Math.min(Math.max(s.l+dx,-s.w+80),s.bw-80)+'px';SW.style.top=Math.min(Math.max(s.t+dy,0),s.bh-36)+'px'});
+swDrag($('#swGrip'),(s,dx,dy)=>{SW.style.width=Math.max(220,Math.min(s.w+dx,s.bw-s.l))+'px';SW.style.height=Math.max(150,Math.min(s.h+dy,s.bh-s.t))+'px'});
+if(window.ResizeObserver)new ResizeObserver(()=>{if(!SW.hidden&&!swPt.size)swFitted?0:swFit()}).observe(SB);
+$('#report').addEventListener('click',e=>{if(e.target.closest('.rclose'))$('#report').hidden=true});
+/* ---------- 회로도 메모 ---------- */
+const MN=$('#swNotes'),ME=$('#memoEd'),MI=$('#memoIn');let memoOn=false,memos=[],memoNo=1,memoEdit=null,mDown=null;
+const TIP0='끌어서 이동 · 두 손가락/휠로 확대 · 제목줄을 끌면 창 이동',TIP1='메모 모드: 회로도를 누른 자리에 핀번호 메모 · 메모를 누르면 고치기/삭제';
+function memoKey(){return 'ekw2-memo-'+memoNo}
+function memoLoad(no){memoNo=no;memos=[];try{const v=JSON.parse(fetchS(memoKey()));if(Array.isArray(v))memos=v}catch(_){}memoClose();memoRender()}
+function memoSave(){store(memoKey(),JSON.stringify(memos));if(typeof touch==='function')touch(memoNo)}
+function memoRender(){MN.innerHTML=memos.map((m,i)=>`<div class="memo${m.p?' pin':''}" data-i="${i}"></div>`).join('');MN.querySelectorAll('.memo').forEach((el,i)=>{el.textContent=memos[i].t});memoPos()}
+function memoPos(){if(typeof MN==='undefined'||!MN)return;MN.querySelectorAll('.memo').forEach(el=>{const m=memos[+el.dataset.i];if(!m)return;el.style.left=(iz.x+m.x*iz.k).toFixed(1)+'px';el.style.top=(iz.y+m.y*iz.k).toFixed(1)+'px'})}
+function memoOpen(px,py,i){memoEdit={i,px,py};ME.hidden=false;const w=SB.clientWidth,h=SB.clientHeight;ME.style.left=Math.max(4,Math.min(px-90,w-270))+'px';ME.style.top=(py+60>h?Math.max(4,py-52):py+14)+'px';MI.value=i!=null?memos[i].t:'';$('#memoDel').hidden=i==null;setTimeout(()=>MI.focus(),0)}
+function memoClose(){memoEdit=null;if(ME)ME.hidden=true}
+function memoCommit(){if(!memoEdit)return;const t=MI.value.trim(),e=memoEdit;
+  if(e.i!=null){if(t)memos[e.i].t=t;else memos.splice(e.i,1)}else if(t)memos.push({x:(e.px-iz.x)/iz.k,y:(e.py-iz.y)/iz.k,t});
+  memoSave();memoClose();memoRender()}
+$('#memoOk').onclick=memoCommit;
+$('#memoDel').onclick=()=>{if(memoEdit&&memoEdit.i!=null){memos.splice(memoEdit.i,1);memoSave()}memoClose();memoRender()};
+MI.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();memoCommit()}else if(e.key==='Escape')memoClose()});
+ME.addEventListener('pointerdown',e=>e.stopPropagation());
+MN.addEventListener('pointerdown',e=>{const el=e.target.closest('.memo');if(!el)return;e.stopPropagation();const r=SB.getBoundingClientRect();memoOpen(e.clientX-r.left,e.clientY-r.top,+el.dataset.i)});
+SB.addEventListener('pointerdown',e=>{mDown={x:e.clientX,y:e.clientY,n:swPt.size}});
+SB.addEventListener('pointerup',e=>{const d=mDown;mDown=null;if(!memoOn||!d||d.n>1)return;if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>6)return;
+  if(memoEdit){memoCommit();return}const r=SB.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
+  if(pinSel!=null){memos.push({x:(px-iz.x)/iz.k,y:(py-iz.y)/iz.k,t:pinSel,p:1});memoSave();memoRender();
+    if(pinAuto&&/^\d+$/.test(pinSel)){pinSel=String(+pinSel+1);pinBarRender();const tp=SB.querySelector('.sw-tip');if(tp)tp.textContent=`회로도를 누르면 ‘${pinSel}’가 바로 붙습니다 (누를 때마다 +1)`}return}
+  memoOpen(px,py,null)});
+let pinSel=null,pinAuto=false;const PINS=['1','2','3','4','5','6','7','8','9','10','11','12','A1','A2','95','96','98','a','b'];
+function pinBarRender(){const pb=$('#pinBar');pb.innerHTML='<span class="lab">핀번호</span>'+`<button class="wide${pinSel==null?' on':''}" data-p="">직접 입력</button>`+PINS.map(p=>`<button class="${pinSel===p?'on':''}" data-p="${p}">${p}</button>`).join('')+`<button class="wide${pinAuto?' on':''}" data-auto="1">숫자 자동 +1</button><button class="wide" data-undo="1">마지막 지우기</button>`}
+$('#pinBar').addEventListener('pointerdown',e=>e.stopPropagation());
+$('#pinBar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.auto){pinAuto=!pinAuto}else if(b.dataset.undo){if(memos.length){memos.pop();memoSave();memoRender()}}else{pinSel=b.dataset.p===''?null:b.dataset.p}
+  pinBarRender();const tp=SB.querySelector('.sw-tip');if(tp&&memoOn)tp.textContent=pinSel==null?TIP1:`회로도를 누르면 ‘${pinSel}’가 바로 붙습니다${pinAuto?' (누를 때마다 +1)':''}`});
+$('#swMemo').onclick=()=>{memoOn=!memoOn;$('#swMemo').classList.toggle('on',memoOn);$('#pinBar').hidden=!memoOn;if(memoOn)pinBarRender();SB.style.cursor=memoOn?'crosshair':'';const tp=SB.querySelector('.sw-tip');if(tp)tp.textContent=memoOn?TIP1:TIP0;if(!memoOn)memoCommit()};
+/* ---------- 핀번호 기입 연습 (점선 원 + 숫자 패드) ---------- */
+var PQ={"1":[["EOCR","v",826,423,826,467,"EOCR a접점(98)",[1005,1105],[10,5],[[-24,0],[-24,0]],1],["FR","v",936,588,936,632,"FR 한시 a접점",[806],[8,6],[[-24,0],[-24,0]],1],["FR","v",1046,588,1046,632,"FR 한시 b접점",[805],[8,5],[[-24,0],[-24,0]],1],["FLS","v",1375,423,1375,467,"FLS a접점",[403],[4,3],[[-24,0],[-24,0]],0],["X","v",1485,588,1485,632,"X b접점",[104,805],[1,4],[[-24,0],[-24,0]],0],["T","v",1595,423,1595,467,"T 순시 a접점",[103],[1,3],[[-24,0],[-18,7]],0],["X","v",1705,149,1705,192,"X a접점",[103,806],[8,6],[[-24,0],[-24,0]],0],["T","v",1815,588,1815,632,"T 한시 a접점",[806],[8,6],[[-24,0],[-24,0]],0],["MC1","v",1925,149,1925,192,"MC1 a접점",[410],[4,10],[[-24,0],[-24,0]],0],["MC2","v",2034,149,2034,192,"MC2 a접점",[410],[4,10],[[-24,0],[-24,0]],0],["EOCR","h",777,88,821,88,"EOCR b접점(95-96)",[1004],[10,4],[[0,24],[0,24]],1],["MC2","c",1814,694,1814,746,"MC2 코일",[612],[6,12],[[0,-20],[0,20]],0],["MC1","c",1705,693,1705,747,"MC1 코일",[612],[6,12],[[0,-20],[0,20]],0],["T","c",1485,693,1485,747,"T 코일",[207],[2,7],[[0,-20],[0,20]],0],["X","c",1375,693,1375,747,"X 코일",[207],[2,7],[[0,-20],[0,20]],0],["FLS","c",1156,693,1156,747,"FLS 코일",[506],[5,6],[[0,-20],[0,20]],0],["FR","c",826,693,826,747,"FR 코일",[207],[2,7],[[0,-20],[0,20]],0],["EOCR","c",717,694,717,746,"EOCR 전원",[612],[6,12],[[0,-20],[0,20]],0]],"2":[["EOCR","v",826,478,826,522,"EOCR a접점(98)",[1005,1105],[10,5],[[-24,0],[-24,0]],1],["FLS","v",1266,423,1266,467,"FLS a접점",[403],[4,3],[[-24,0],[-24,0]],0],["X","v",1485,423,1485,467,"X a접점",[103,806],[1,3],[[-24,0],[-18,7]],0],["X","v",1595,149,1595,192,"X a접점",[103,806],[8,6],[[-24,0],[-24,0]],0],["T","v",1595,259,1595,302,"T 한시 a접점",[806],[8,6],[[-24,0],[-24,0]],0],["FR","v",1705,588,1705,632,"FR 한시 b접점",[805],[8,5],[[-24,0],[-24,0]],1],["FR","v",1815,588,1815,632,"FR 한시 a접점",[806],[8,6],[[-24,0],[-24,0]],1],["MC1","v",1925,149,1925,192,"MC1 a접점",[410],[4,10],[[-24,0],[-24,0]],0],["MC2","v",2034,149,2034,192,"MC2 a접점",[410],[4,10],[[-24,0],[-24,0]],0],["EOCR","h",777,88,821,88,"EOCR b접점(95-96)",[1004],[10,4],[[0,24],[0,24]],1],["MC2","c",1814,694,1814,746,"MC2 코일",[612],[6,12],[[0,-20],[0,20]],0],["MC1","c",1705,693,1705,747,"MC1 코일",[612],[6,12],[[0,-20],[0,20]],0],["FR","c",1595,693,1595,747,"FR 코일",[207],[2,7],[[0,-20],[0,20]],0],["T","c",1375,693,1375,747,"T 코일",[207],[2,7],[[0,-20],[0,20]],0],["X","c",1266,693,1266,747,"X 코일",[207],[2,7],[[0,-20],[0,20]],0],["FLS","c",1046,693,1046,747,"FLS 코일",[506],[5,6],[[0,-20],[0,20]],0],["EOCR","c",717,694,717,746,"EOCR 전원",[612],[6,12],[[0,-20],[0,20]],0]],"3":[["EOCR","v",826,478,826,522,"EOCR a접점(98)",[1005,1105],[10,5],[[-24,0],[-24,0]],1],["FR","v",1046,588,1046,632,"FR 한시 b접점",[805],[8,5],[[-24,0],[-24,0]],1],["X","v",1156,149,1156,192,"X a접점",[103,806],[1,3],[[-24,0],[-24,0]],0],["FR","v",1156,588,1156,632,"FR 한시 a접점",[806],[8,6],[[-24,0],[-24,0]],1],["FLS","v",1266,313,1266,357,"FLS a접점",[403],[4,3],[[-24,0],[-24,0]],0],["T","v",1705,423,1705,467,"T 순시 a접점",[103],[1,3],[[-24,0],[-18,7]],0],["T","v",1705,588,1705,632,"T 한시 a접점",[806],[8,6],[[-24,0],[-24,0]],0],["MC1","v",1815,149,1815,192,"MC1 a접점",[410],[4,10],[[-24,0],[-24,0]],0],["MC2","v",1925,149,1925,192,"MC2 a접점",[410],[4,10],[[-24,0],[-24,0]],0],["EOCR","h",777,88,821,88,"EOCR b접점(95-96)",[1004],[10,4],[[0,24],[0,24]],1],["X","c",1705,693,1705,747,"X 코일",[207],[2,7],[[0,-20],[0,20]],0],["T","c",1595,693,1595,747,"T 코일",[207],[2,7],[[0,-20],[0,20]],0],["FLS","c",1375,693,1375,747,"FLS 코일",[506],[5,6],[[0,-20],[0,20]],0],["FR","c",1266,693,1266,747,"FR 코일",[207],[2,7],[[0,-20],[0,20]],0],["MC2","c",1155,694,1155,746,"MC2 코일",[612],[6,12],[[0,-20],[0,20]],0],["MC1","c",1046,693,1046,747,"MC1 코일",[612],[6,12],[[0,-20],[0,20]],0],["EOCR","c",717,694,717,746,"EOCR 전원",[612],[6,12],[[0,-20],[0,20]],0]],"4":[["EOCR","v",826,478,826,522,"EOCR a접점(98)",[1005,1105],[10,5],[[-24,0],[-24,0]],1],["FLS","v",1266,423,1266,467,"FLS a접점",[403],[4,3],[[-24,0],[-24,0]],0],["X","v",1485,423,1485,467,"X a접점",[103,806],[1,3],[[-24,0],[-18,7]],0],["X","v",1595,149,1595,192,"X a접점",[103,806],[8,6],[[-24,0],[-24,0]],0],["FR","v",1595,423,1595,467,"FR 한시 b접점",[805],[8,5],[[-24,0],[-24,0]],1],["FR","v",1705,423,1705,467,"FR 한시 a접점",[806],[8,6],[[-24,0],[-24,0]],1],["T","v",1705,588,1705,632,"T 한시 b접점",[805],[8,5],[[-24,0],[-24,0]],0],["MC1","v",1925,149,1925,192,"MC1 a접점",[410],[4,10],[[-24,0],[-24,0]],0],["MC2","v",2034,149,2034,192,"MC2 a접점",[410],[4,10],[[-24,0],[-24,0]],0],["EOCR","h",777,88,821,88,"EOCR b접점(95-96)",[1004],[10,4],[[0,24],[0,24]],1],["T","c",1815,693,1815,747,"T 코일",[207],[2,7],[[0,-20],[0,20]],0],["MC2","c",1704,694,1704,746,"MC2 코일",[612],[6,12],[[0,-20],[0,20]],0],["MC1","c",1595,693,1595,747,"MC1 코일",[612],[6,12],[[0,-20],[0,20]],0],["X","c",1375,693,1375,747,"X 코일",[207],[2,7],[[0,-20],[0,20]],0],["FR","c",1266,693,1266,747,"FR 코일",[207],[2,7],[[0,-20],[0,20]],0],["FLS","c",1046,693,1046,747,"FLS 코일",[506],[5,6],[[0,-20],[0,20]],0],["EOCR","c",717,694,717,746,"EOCR 전원",[612],[6,12],[[0,-20],[0,20]],0]],"5":[["EOCR","v",826,478,826,522,"EOCR a접점(98)",[1005,1105],[10,5],[[-24,0],[-24,0]],1],["FLS","v",1266,368,1266,412,"FLS a접점",[403],[4,3],[[-24,0],[-24,0]],0],["T","v",1485,533,1485,577,"T 한시 b접점",[805],[8,5],[[-24,0],[-24,0]],1],["X","v",1485,368,1485,412,"X a접점",[103,806],[1,3],[[-24,0],[-18,7]],0],["FR","v",1595,533,1595,577,"FR 한시 b접점",[805],[8,5],[[-24,0],[-24,0]],1],["FR","v",1705,533,1705,577,"FR 한시 a접점",[806],[8,6],[[-24,0],[-24,0]],1],["T","v",1815,533,1815,577,"T 한시 a접점",[806],[8,6],[[-24,0],[-24,0]],1],["MC1","v",1925,93,1925,137,"MC1 a접점",[410],[4,10],[[-24,0],[-24,0]],0],["MC2","v",2034,93,2034,138,"MC2 a접점",[410],[4,10],[[-24,0],[-24,0]],0],["EOCR","h",777,33,821,33,"EOCR b접점(95-96)",[1004],[10,4],[[0,-18],[0,-18]],1],["MC2","c",1704,694,1704,746,"MC2 코일",[612],[6,12],[[0,-20],[0,20]],0],["MC1","c",1595,693,1595,747,"MC1 코일",[612],[6,12],[[0,-20],[0,20]],0],["FR","c",1485,693,1485,747,"FR 코일",[207],[2,7],[[0,-20],[0,20]],0],["T","c",1375,693,1375,747,"T 코일",[207],[2,7],[[0,-20],[0,20]],0],["X","c",1266,693,1266,747,"X 코일",[207],[2,7],[[0,-20],[0,20]],0],["FLS","c",1046,693,1046,747,"FLS 코일",[506],[5,6],[[0,-20],[0,20]],0],["EOCR","c",717,694,717,746,"EOCR 전원",[612],[6,12],[[0,-20],[0,20]],0]],"6":[["EOCR","v",826,478,826,522,"EOCR a접점(98)",[1005,1105],[10,5],[[-24,0],[-24,0]],1],["FLS","v",1266,423,1266,467,"FLS a접점",[403],[4,3],[[-24,0],[-24,0]],0],["X","v",1375,588,1375,632,"X b접점",[104,805],[1,4],[[-24,0],[-24,0]],0],["T","v",1485,423,1485,467,"T 순시 a접점",[103],[1,3],[[-24,0],[-18,7]],0],["X","v",1595,149,1595,192,"X a접점",[103,806],[8,6],[[-24,0],[-24,0]],0],["T","v",1595,588,1595,632,"T 한시 a접점",[806],[8,6],[[-24,0],[-24,0]],1],["FR","v",1705,423,1705,467,"FR 한시 b접점",[805],[8,5],[[-24,0],[-24,0]],1],["T","v",1925,423,1925,467,"T 한시 b접점",[805],[8,5],[[18,0],[18,0]],1],["FR","v",2034,423,2034,467,"FR 한시 a접점",[806],[8,6],[[-24,0],[-24,0]],1],["EOCR","h",777,88,821,88,"EOCR b접점(95-96)",[1004],[10,4],[[0,24],[0,24]],1],["MC2","c",2034,694,2034,746,"MC2 코일",[612],[6,12],[[0,-20],[0,20]],0],["MC1","c",1705,693,1705,747,"MC1 코일",[612],[6,12],[[0,-20],[0,20]],0],["FR","c",1595,693,1595,747,"FR 코일",[207],[2,7],[[0,-20],[0,20]],0],["T","c",1375,693,1375,747,"T 코일",[207],[2,7],[[0,-20],[0,20]],0],["X","c",1266,693,1266,747,"X 코일",[207],[2,7],[[0,-20],[0,20]],0],["FLS","c",1046,693,1046,747,"FLS 코일",[506],[5,6],[[0,-20],[0,20]],0],["EOCR","c",717,694,717,746,"EOCR 전원",[612],[6,12],[[0,-20],[0,20]],0]],"7":[["EOCR","v",827,479,827,523,"EOCR a접점(98)",[1005,1105],[10,5],[[-24,0],[-24,0]],1],["FLS","v",1267,424,1267,468,"FLS a접점",[403],[4,3],[[-24,0],[-24,0]],0],["X","v",1487,424,1487,468,"X a접점",[103,806],[1,3],[[-24,0],[-24,0]],0],["X","v",1597,149,1597,193,"X a접점",[103,806],[8,6],[[-24,0],[-24,0]],0],["FR","v",1597,424,1597,468,"FR 한시 b접점",[805],[8,5],[[18,0],[18,0]],0],["T","v",1707,589,1707,633,"T 한시 b접점",[805],[8,5],[[18,0],[18,0]],1],["T","v",1816,589,1816,633,"T 한시 a접점",[806],[8,6],[[-24,0],[-24,0]],1],["MC1","v",1926,149,1926,193,"MC1 a접점",[410],[4,10],[[-24,0],[-24,0]],0],["MC2","v",2037,149,2036,193,"MC2 a접점",[410],[4,10],[[-24,0],[-24,0]],0],["EOCR","h",778,88,822,88,"EOCR b접점(95-96)",[1004],[10,4],[[0,24],[0,24]],1],["MC2","c",1816,694,1816,747,"MC2 코일",[612],[6,12],[[0,-20],[0,20]],0],["MC1","c",1707,694,1707,748,"MC1 코일",[612],[6,12],[[0,-20],[0,20]],0],["T","c",1597,694,1597,748,"T 코일",[207],[2,7],[[0,-20],[0,20]],0],["X","c",1377,694,1377,748,"X 코일",[207],[2,7],[[0,-20],[0,20]],0],["FR","c",1267,694,1267,747,"FR 코일",[207],[2,7],[[0,-20],[0,20]],0],["FLS","c",1047,694,1047,748,"FLS 코일",[506],[5,6],[[0,-20],[0,20]],0],["EOCR","c",717,695,717,747,"EOCR 전원",[612],[6,12],[[0,-20],[0,20]],0]],"8":[["EOCR","v",827,589,827,633,"EOCR a접점(98)",[1005,1105],[10,5],[[-24,0],[-24,0]],1],["FLS","v",1157,424,1157,468,"FLS a접점",[403],[4,3],[[-24,0],[-24,0]],0],["FR","v",1377,589,1377,633,"FR 한시 b접점",[805],[8,5],[[18,0],[18,0]],0],["X","v",1487,589,1487,633,"X b접점",[104,805],[1,4],[[18,0],[18,0]],0],["T","v",1597,424,1597,468,"T 순시 a접점",[103],[1,3],[[-24,0],[-24,0]],0],["X","v",1707,149,1707,193,"X a접점",[103,806],[8,6],[[-24,0],[-24,0]],0],["T","v",1816,424,1816,468,"T 한시 b접점",[805],[8,5],[[-24,0],[-24,0]],0],["MC1","v",1926,149,1926,193,"MC1 a접점",[410],[4,10],[[-24,0],[-24,0]],0],["MC2","v",2037,149,2036,193,"MC2 a접점",[410],[4,10],[[-24,0],[-24,0]],0],["EOCR","h",778,88,822,88,"EOCR b접점(95-96)",[1004],[10,4],[[0,24],[0,24]],1],["MC2","c",1816,694,1816,747,"MC2 코일",[612],[6,12],[[0,-20],[0,20]],0],["MC1","c",1707,694,1707,748,"MC1 코일",[612],[6,12],[[0,-20],[0,20]],0],["T","c",1487,694,1487,748,"T 코일",[207],[2,7],[[0,-20],[0,20]],0],["FR","c",1267,694,1267,747,"FR 코일",[207],[2,7],[[0,-20],[0,20]],0],["X","c",1157,694,1157,748,"X 코일",[207],[2,7],[[0,-20],[0,20]],0],["FLS","c",937,694,937,748,"FLS 코일",[506],[5,6],[[0,-20],[0,20]],0],["EOCR","c",717,695,717,747,"EOCR 전원",[612],[6,12],[[0,-20],[0,20]],0]],"9":[["EOCR","v",826,423,826,467,"EOCR a접점(98)",[1005,1105],[10,5],[[-24,0],[-24,0]],1],["FR","v",936,588,936,632,"FR 한시 a접점",[806],[8,6],[[-24,0],[-24,0]],1],["FR","v",1046,588,1046,632,"FR 한시 b접점",[805],[8,5],[[-24,0],[-24,0]],1],["X","v",1156,149,1156,192,"X a접점",[103,806],[1,3],[[-24,0],[-24,0]],0],["FLS","v",1266,423,1266,467,"FLS a접점",[403],[4,3],[[-24,0],[-24,0]],0],["X","v",1705,423,1705,467,"X a접점",[103,806],[8,6],[[-24,0],[-18,7]],0],["T","v",1815,149,1815,192,"T 한시 a접점",[806],[8,6],[[-24,0],[-24,0]],0],["MC1","v",1925,149,1925,192,"MC1 a접점",[410],[4,10],[[-24,0],[-24,0]],0],["MC2","v",2034,149,2034,192,"MC2 a접점",[410],[4,10],[[-24,0],[-24,0]],0],["EOCR","h",777,88,821,88,"EOCR b접점(95-96)",[1004],[10,4],[[0,24],[0,24]],1],["MC2","c",1814,694,1814,746,"MC2 코일",[612],[6,12],[[0,-20],[0,20]],0],["T","c",1705,693,1705,747,"T 코일",[207],[2,7],[[0,-20],[0,20]],0],["X","c",1595,693,1595,747,"X 코일",[207],[2,7],[[0,-20],[0,20]],0],["FLS","c",1375,693,1375,747,"FLS 코일",[506],[5,6],[[0,-20],[0,20]],0],["MC1","c",1266,693,1266,747,"MC1 코일",[612],[6,12],[[0,-20],[0,20]],0],["FR","c",826,693,826,747,"FR 코일",[207],[2,7],[[0,-20],[0,20]],0],["EOCR","c",717,694,717,746,"EOCR 전원",[612],[6,12],[[0,-20],[0,20]],0]],"10":[["EOCR","v",826,588,826,632,"EOCR a접점(98)",[1005,1105],[10,5],[[-24,0],[-24,0]],1],["X1","v",1101,149,1101,192,"X1 a접점",[103,806],[1,3],[[-24,0],[-18,7]],0],["T1","v",1211,588,1211,632,"T1 한시 a접점",[806],[8,6],[[-24,0],[-18,7]],0],["X2","v",1430,149,1430,192,"X2 a접점",[103,806],[1,3],[[-24,0],[-18,7]],0],["T2","v",1540,588,1540,632,"T2 한시 a접점",[806],[8,6],[[-24,0],[-18,7]],0],["X1","v",1650,149,1650,192,"X1 a접점",[103,806],[8,6],[[-24,0],[-24,0]],0],["MC1","v",1650,259,1650,302,"MC1 b접점",[511],[5,11],[[-24,0],[-24,0]],0],["X2","v",1760,149,1760,192,"X2 a접점",[103,806],[8,6],[[-24,0],[-24,0]],0],["MC2","v",1760,259,1760,302,"MC2 b접점",[511],[5,11],[[18,0],[18,0]],0],["MC1","v",1870,149,1870,192,"MC1 a접점",[410],[4,10],[[-24,0],[-24,0]],0],["MC2","v",1980,149,1980,192,"MC2 a접점",[410],[4,10],[[-24,0],[-24,0]],0],["EOCR","h",777,88,821,88,"EOCR b접점(95-96)",[1004],[10,4],[[0,24],[0,24]],1],["MC2","c",1539,694,1539,746,"MC2 코일",[612],[6,12],[[0,-20],[0,20]],0],["T2","c",1430,693,1430,747,"T2 코일",[207],[2,7],[[0,-20],[0,20]],0],["X2","c",1321,693,1321,747,"X2 코일",[207],[2,7],[[0,-20],[0,20]],0],["MC1","c",1211,693,1211,747,"MC1 코일",[612],[6,12],[[0,-20],[0,20]],0],["T1","c",1101,693,1101,747,"T1 코일",[207],[2,7],[[0,-20],[0,20]],0],["X1","c",991,693,991,747,"X1 코일",[207],[2,7],[[0,-20],[0,20]],0],["EOCR","c",717,694,717,746,"EOCR 전원",[612],[6,12],[[0,-20],[0,20]],0],["LS1","v",1101,588,1101,632,"LS1 리밋스위치 (TB4)",[102],[1,2],[[-18,0],[-18,0]],0],["LS2","v",1430,588,1430,632,"LS2 리밋스위치 (TB4)",[304],[3,4],[[-18,0],[-18,0]],0]],"11":[["EOCR","v",826,588,826,632,"EOCR a접점(98)",[1005,1105],[10,5],[[-24,0],[-24,0]],1],["T1","v",1101,149,1101,192,"T1 한시 a접점",[806],[8,6],[[-24,0],[-18,7]],0],["X2","v",1211,588,1211,632,"X2 b접점",[104,805],[1,4],[[18,0],[18,7]],0],["T2","v",1430,149,1430,192,"T2 한시 a접점",[806],[8,6],[[-24,0],[-18,7]],0],["X1","v",1540,588,1540,632,"X1 b접점",[104,805],[1,4],[[18,0],[18,0]],0],["X1","v",1650,149,1650,192,"X1 a접점",[103,806],[8,6],[[-24,0],[-24,0]],0],["MC1","v",1650,259,1650,302,"MC1 b접점",[511],[5,11],[[-24,0],[-24,0]],0],["X2","v",1760,149,1760,192,"X2 a접점",[103,806],[8,6],[[-24,0],[-24,0]],0],["MC2","v",1760,259,1760,302,"MC2 b접점",[511],[5,11],[[18,0],[18,0]],0],["MC1","v",1870,149,1870,192,"MC1 a접점",[410],[4,10],[[-24,0],[-24,0]],0],["MC2","v",1980,149,1980,192,"MC2 a접점",[410],[4,10],[[-24,0],[-24,0]],0],["EOCR","h",777,88,821,88,"EOCR b접점(95-96)",[1004],[10,4],[[0,24],[0,24]],1],["T2","c",1540,693,1540,747,"T2 코일",[207],[2,7],[[0,-20],[0,20]],0],["MC2","c",1430,694,1430,746,"MC2 코일",[612],[6,12],[[0,-20],[0,20]],0],["X2","c",1321,693,1321,747,"X2 코일",[207],[2,7],[[0,-20],[0,20]],0],["T1","c",1211,693,1211,747,"T1 코일",[207],[2,7],[[0,-20],[0,20]],0],["MC1","c",1101,693,1101,747,"MC1 코일",[612],[6,12],[[0,-20],[0,20]],0],["X1","c",991,693,991,747,"X1 코일",[207],[2,7],[[0,-20],[0,20]],0],["EOCR","c",717,694,717,746,"EOCR 전원",[612],[6,12],[[0,-20],[0,20]],0],["LS1","v",1101,588,1101,632,"LS1 리밋스위치 (TB4)",[102],[1,2],[[-18,0],[-18,0]],0],["LS2","v",1430,588,1430,632,"LS2 리밋스위치 (TB4)",[304],[3,4],[[-18,0],[-18,0]],0]],"12":[["EOCR","v",826,588,826,632,"EOCR a접점(98)",[1005,1105],[10,5],[[-24,0],[-24,0]],1],["X1","v",1101,149,1101,192,"X1 a접점",[103,806],[1,3],[[-24,0],[-18,7]],0],["T2","v",1211,149,1211,192,"T2 한시 a접점",[806],[8,6],[[-24,0],[-24,0]],0],["MC1","v",1211,588,1211,632,"MC1 b접점",[511],[5,11],[[18,0],[18,7]],0],["X2","v",1430,149,1430,192,"X2 a접점",[103,806],[1,3],[[-24,0],[-18,7]],0],["T1","v",1540,149,1540,192,"T1 한시 a접점",[806],[8,6],[[-24,0],[-24,0]],0],["T1","v",1650,149,1650,192,"T1 순시 a접점",[103],[1,3],[[-24,0],[-24,0]],0],["T2","v",1760,149,1760,192,"T2 순시 a접점",[103],[1,3],[[-24,0],[-24,0]],0],["MC1","v",1870,149,1870,192,"MC1 a접점",[410],[4,10],[[-24,0],[-24,0]],0],["MC2","v",1980,149,1980,192,"MC2 a접점",[410],[4,10],[[-24,0],[-24,0]],0],["EOCR","h",777,88,821,88,"EOCR b접점(95-96)",[1004],[10,4],[[0,24],[0,24]],1],["T2","c",1540,693,1540,747,"T2 코일",[207],[2,7],[[0,-20],[0,20]],0],["MC2","c",1430,694,1430,746,"MC2 코일",[612],[6,12],[[0,-20],[0,20]],0],["X2","c",1321,693,1321,747,"X2 코일",[207],[2,7],[[0,-20],[0,20]],0],["T1","c",1211,693,1211,747,"T1 코일",[207],[2,7],[[0,-20],[0,20]],0],["MC1","c",1101,693,1101,747,"MC1 코일",[612],[6,12],[[0,-20],[0,20]],0],["X1","c",991,693,991,747,"X1 코일",[207],[2,7],[[0,-20],[0,20]],0],["EOCR","c",717,694,717,746,"EOCR 전원",[612],[6,12],[[0,-20],[0,20]],0],["LS1","v",1101,588,1101,632,"LS1 리밋스위치 (TB4)",[102],[1,2],[[-18,0],[-18,0]],0],["LS2","v",1540,588,1540,632,"LS2 리밋스위치 (TB4)",[304],[3,4],[[-18,0],[-18,0]],0]],"13":[["EOCR","v",826,588,826,632,"EOCR a접점(98)",[1005,1105],[10,5],[[-24,0],[-24,0]],1],["T2","v",991,368,991,412,"T2 한시 b접점",[805],[8,5],[[-24,0],[-24,0]],0],["X1","v",1101,149,1101,192,"X1 a접점",[103,806],[1,3],[[-24,0],[-18,7]],0],["MC1","v",1211,588,1211,632,"MC1 b접점",[511],[5,11],[[18,0],[18,7]],0],["X2","v",1430,149,1430,192,"X2 a접점",[103,806],[1,3],[[-24,0],[-18,7]],0],["T1","v",1540,149,1540,192,"T1 한시 a접점",[806],[8,6],[[-24,0],[-24,0]],0],["X1","v",1540,588,1540,632,"X1 a접점",[103,806],[8,6],[[-24,0],[-24,0]],0],["T1","v",1650,149,1650,192,"T1 순시 a접점",[103],[1,3],[[-24,0],[-24,0]],0],["T2","v",1760,149,1760,192,"T2 순시 a접점",[103],[1,3],[[-24,0],[-24,0]],0],["MC1","v",1870,149,1870,192,"MC1 a접점",[410],[4,10],[[-24,0],[-24,0]],0],["MC2","v",1980,149,1980,192,"MC2 a접점",[410],[4,10],[[-24,0],[-24,0]],0],["EOCR","h",777,88,821,88,"EOCR b접점(95-96)",[1004],[10,4],[[0,24],[0,24]],1],["T2","c",1540,693,1540,747,"T2 코일",[207],[2,7],[[0,-20],[0,20]],0],["MC2","c",1430,694,1430,746,"MC2 코일",[612],[6,12],[[0,-20],[0,20]],0],["X2","c",1321,693,1321,747,"X2 코일",[207],[2,7],[[0,-20],[0,20]],0],["T1","c",1211,693,1211,747,"T1 코일",[207],[2,7],[[0,-20],[0,20]],0],["MC1","c",1101,693,1101,747,"MC1 코일",[612],[6,12],[[0,-20],[0,20]],0],["X1","c",991,693,991,747,"X1 코일",[207],[2,7],[[0,-20],[0,20]],0],["EOCR","c",717,694,717,746,"EOCR 전원",[612],[6,12],[[0,-20],[0,20]],0],["LS2","v",1101,588,1101,632,"LS2 리밋스위치 (TB4)",[304],[3,4],[[-18,0],[-18,0]],0],["LS1","v",1211,149,1211,192,"LS1 리밋스위치 (TB4)",[102],[1,2],[[-18,0],[-18,0]],0]],"14":[["EOCR","v",826,588,826,632,"EOCR a접점(98)",[1005,1105],[10,5],[[-24,0],[-24,0]],1],["X1","v",1211,313,1211,357,"X1 a접점",[103,806],[1,3],[[-24,0],[-24,0]],0],["X2","v",1211,423,1211,467,"X2 a접점",[103,806],[1,3],[[-24,0],[-24,0]],0],["T1","v",1211,533,1211,577,"T1 한시 b접점",[805],[8,5],[[-24,0],[-24,0]],0],["T1","v",1320,149,1320,192,"T1 순시 a접점",[103],[1,3],[[-24,0],[-18,7]],0],["MC1","v",1430,149,1430,192,"MC1 a접점",[410],[4,10],[[-24,0],[-24,0]],0],["X1","v",1540,313,1540,357,"X1 a접점",[103,806],[8,6],[[-24,0],[-24,0]],0],["T2","v",1540,533,1540,577,"T2 한시 b접점",[805],[8,5],[[-24,0],[-24,0]],0],["T2","v",1650,149,1650,192,"T2 순시 a접점",[103],[1,3],[[-24,0],[-18,7]],0],["X2","v",1650,313,1650,357,"X2 a접점",[103,806],[8,6],[[-24,0],[-24,0]],0],["MC2","v",1760,149,1760,192,"MC2 a접점",[410],[4,10],[[-24,0],[-24,0]],0],["MC2","v",1870,259,1870,302,"MC2 b접점",[511],[5,11],[[18,0],[18,0]],0],["MC1","v",1870,149,1870,192,"MC1 b접점",[511],[5,11],[[18,0],[18,0]],0],["EOCR","h",777,88,821,88,"EOCR b접점(95-96)",[1004],[10,4],[[0,24],[0,24]],1],["T2","c",1650,693,1650,747,"T2 코일",[207],[2,7],[[0,-20],[0,20]],0],["MC2","c",1539,694,1539,746,"MC2 코일",[612],[6,12],[[0,-20],[0,20]],0],["T1","c",1321,693,1321,747,"T1 코일",[207],[2,7],[[0,-20],[0,20]],0],["MC1","c",1211,693,1211,747,"MC1 코일",[612],[6,12],[[0,-20],[0,20]],0],["X2","c",1101,693,1101,747,"X2 코일",[207],[2,7],[[0,-20],[0,20]],0],["X1","c",991,693,991,747,"X1 코일",[207],[2,7],[[0,-20],[0,20]],0],["EOCR","c",717,694,717,746,"EOCR 전원",[612],[6,12],[[0,-20],[0,20]],0],["LS1","v",991,149,991,192,"LS1 리밋스위치 (TB4)",[102],[1,2],[[-18,0],[-18,0]],0],["LS2","v",1101,149,1101,192,"LS2 리밋스위치 (TB4)",[304],[3,4],[[-18,0],[-18,0]],0]],"15":[["EOCR","v",826,588,826,632,"EOCR a접점(98)",[1005,1105],[10,5],[[-24,0],[-24,0]],1],["X1","v",1211,313,1211,357,"X1 a접점",[103,806],[1,3],[[-24,0],[-24,0]],0],["T1","v",1211,533,1211,577,"T1 한시 b접점",[805],[8,5],[[-24,0],[-24,0]],0],["X2","v",1320,313,1321,357,"X2 a접점",[103,806],[1,3],[[-24,0],[-24,0]],0],["T1","v",1430,149,1430,192,"T1 순시 a접점",[103],[1,3],[[-24,0],[-24,0]],0],["MC1","v",1540,149,1540,192,"MC1 a접점",[410],[4,10],[[-24,0],[-24,0]],0],["X1","v",1650,259,1650,302,"X1 a접점",[103,806],[8,6],[[-24,0],[-24,0]],0],["X2","v",1650,368,1650,412,"X2 a접점",[103,806],[8,6],[[-24,0],[-24,0]],0],["T2","v",1650,533,1650,577,"T2 한시 b접점",[805],[8,5],[[-24,0],[-24,0]],0],["T2","v",1760,149,1760,192,"T2 순시 a접점",[103],[1,3],[[-24,0],[-18,7]],0],["MC2","v",1870,149,1870,192,"MC2 a접점",[410],[4,10],[[-24,0],[-24,0]],0],["MC1","v",1980,149,1980,192,"MC1 b접점",[511],[5,11],[[18,0],[18,0]],0],["MC2","v",1980,259,1980,302,"MC2 b접점",[511],[5,11],[[18,0],[18,0]],0],["EOCR","h",777,88,821,88,"EOCR b접점(95-96)",[1004],[10,4],[[0,24],[0,24]],1],["T2","c",1760,693,1760,747,"T2 코일",[207],[2,7],[[0,-20],[0,20]],0],["MC2","c",1649,694,1649,746,"MC2 코일",[612],[6,12],[[0,-20],[0,20]],0],["T1","c",1321,693,1321,747,"T1 코일",[207],[2,7],[[0,-20],[0,20]],0],["MC1","c",1211,693,1211,747,"MC1 코일",[612],[6,12],[[0,-20],[0,20]],0],["X2","c",1101,693,1101,747,"X2 코일",[207],[2,7],[[0,-20],[0,20]],0],["X1","c",991,693,991,747,"X1 코일",[207],[2,7],[[0,-20],[0,20]],0],["EOCR","c",717,694,717,746,"EOCR 전원",[612],[6,12],[[0,-20],[0,20]],0],["LS1","v",991,149,991,192,"LS1 리밋스위치 (TB4)",[102],[1,2],[[-18,0],[-18,0]],0],["LS2","v",1101,149,1101,192,"LS2 리밋스위치 (TB4)",[304],[3,4],[[-18,0],[-18,0]],0]],"16":[["EOCR","v",826,588,826,632,"EOCR a접점(98)",[1005,1105],[10,5],[[-24,0],[-24,0]],1],["X1","v",1320,149,1320,192,"X1 a접점",[103,806],[1,3],[[-24,0],[-18,7]],0],["T1","v",1430,149,1430,192,"T1 한시 a접점",[806],[8,6],[[-24,0],[-24,0]],0],["MC1","v",1540,149,1540,192,"MC1 a접점",[410],[4,10],[[-24,0],[-24,0]],0],["T1","v",1650,313,1650,357,"T1 순시 a접점",[103],[1,3],[[-24,0],[-24,0]],0],["T2","v",1650,588,1650,632,"T2 한시 b접점",[805],[8,5],[[-24,0],[-24,0]],1],["X2","v",1760,149,1760,192,"X2 a접점",[103,806],[1,3],[[-24,0],[-18,7]],0],["T2","v",1760,588,1760,632,"T2 한시 a접점",[806],[8,6],[[-24,0],[-24,0]],1],["T2","v",1870,149,1870,192,"T2 순시 a접점",[103],[1,3],[[-24,0],[-24,0]],0],["MC2","v",1980,149,1980,192,"MC2 a접점",[410],[4,10],[[-24,0],[-24,0]],0],["EOCR","h",777,88,821,88,"EOCR b접점(95-96)",[1004],[10,4],[[0,24],[0,24]],1],["X2","c",1870,693,1870,747,"X2 코일",[207],[2,7],[[0,-20],[0,20]],0],["MC2","c",1649,694,1649,746,"MC2 코일",[612],[6,12],[[0,-20],[0,20]],0],["X1","c",1321,693,1321,747,"X1 코일",[207],[2,7],[[0,-20],[0,20]],0],["MC1","c",1211,693,1211,747,"MC1 코일",[612],[6,12],[[0,-20],[0,20]],0],["T2","c",1101,693,1101,747,"T2 코일",[207],[2,7],[[0,-20],[0,20]],0],["T1","c",991,693,991,747,"T1 코일",[207],[2,7],[[0,-20],[0,20]],0],["EOCR","c",717,694,717,746,"EOCR 전원",[612],[6,12],[[0,-20],[0,20]],0],["LS1","v",991,149,991,192,"LS1 리밋스위치 (TB4)",[102],[1,2],[[-18,0],[-18,0]],0],["LS2","v",1101,149,1101,192,"LS2 리밋스위치 (TB4)",[304],[3,4],[[-18,0],[-18,0]],0]],"17":[["EOCR","v",826,588,826,632,"EOCR a접점(98)",[1005,1105],[10,5],[[-24,0],[-24,0]],1],["X1","v",1211,313,1211,357,"X1 a접점",[103,806],[1,3],[[-24,0],[-24,0]],1],["X2","v",1211,423,1211,467,"X2 b접점",[104,805],[4,1],[[18,0],[18,0]],1],["T1","v",1320,149,1320,192,"T1 순시 a접점",[103],[1,3],[[-24,0],[-18,7]],0],["X1","v",1320,313,1321,357,"X1 b접점",[104,805],[1,4],[[-24,0],[-24,0]],1],["X2","v",1320,423,1320,467,"X2 a접점",[103,806],[3,1],[[-24,0],[-24,0]],1],["MC1","v",1430,149,1430,192,"MC1 a접점",[410],[4,10],[[-24,0],[-24,0]],0],["T1","v",1540,313,1540,357,"T1 한시 a접점",[806],[8,6],[[-24,0],[-24,0]],0],["T2","v",1540,588,1540,632,"T2 한시 b접점",[805],[8,5],[[-24,0],[-24,0]],1],["T2","v",1650,149,1650,192,"T2 순시 a접점",[103],[1,3],[[-24,0],[-18,7]],0],["T2","v",1650,588,1650,632,"T2 한시 a접점",[806],[8,6],[[-24,0],[-24,0]],1],["MC2","v",1870,149,1870,192,"MC2 a접점",[410],[4,10],[[-24,0],[-24,0]],0],["EOCR","h",777,88,821,88,"EOCR b접점(95-96)",[1004],[10,4],[[0,24],[0,24]],1],["T2","c",1760,693,1760,747,"T2 코일",[207],[2,7],[[0,-20],[0,20]],0],["MC2","c",1539,694,1539,746,"MC2 코일",[612],[6,12],[[0,-20],[0,20]],0],["T1","c",1321,693,1321,747,"T1 코일",[207],[2,7],[[0,-20],[0,20]],0],["MC1","c",1211,693,1211,747,"MC1 코일",[612],[6,12],[[0,-20],[0,20]],0],["X2","c",1101,693,1101,747,"X2 코일",[207],[2,7],[[0,-20],[0,20]],0],["X1","c",991,693,991,747,"X1 코일",[207],[2,7],[[0,-20],[0,20]],0],["EOCR","c",717,694,717,746,"EOCR 전원",[612],[6,12],[[0,-20],[0,20]],0],["LS1","v",991,149,991,192,"LS1 리밋스위치 (TB4)",[102],[1,2],[[-18,0],[-18,0]],0],["LS2","v",1101,149,1101,192,"LS2 리밋스위치 (TB4)",[304],[3,4],[[-18,0],[-18,0]],0]],"18":[["EOCR","v",826,588,826,632,"EOCR a접점(98)",[1005,1105],[10,5],[[-24,0],[-24,0]],1],["X1","v",1211,259,1211,302,"X1 a접점",[103,806],[1,3],[[-24,0],[-24,0]],0],["X2","v",1211,368,1211,412,"X2 b접점",[104,805],[1,4],[[18,0],[18,0]],0],["T1","v",1320,149,1320,192,"T1 순시 a접점",[103],[1,3],[[-24,0],[-18,7]],0],["MC1","v",1430,149,1430,192,"MC1 a접점",[410],[4,10],[[-24,0],[-24,0]],0],["X1","v",1540,259,1540,302,"X1 b접점",[104,805],[8,5],[[-24,0],[-24,0]],0],["X2","v",1540,368,1540,412,"X2 a접점",[103,806],[8,6],[[-24,0],[-24,0]],0],["T2","v",1650,149,1650,192,"T2 순시 a접점",[103],[1,3],[[-24,0],[-18,7]],0],["MC2","v",1760,149,1760,192,"MC2 a접점",[410],[4,10],[[-24,0],[-24,0]],0],["T1","v",1870,149,1870,192,"T1 한시 a접점",[806],[8,6],[[-24,0],[-24,0]],0],["T2","v",1980,149,1980,192,"T2 한시 a접점",[806],[8,6],[[-24,0],[-24,0]],0],["EOCR","h",777,88,821,88,"EOCR b접점(95-96)",[1004],[10,4],[[0,24],[0,24]],1],["T2","c",1650,693,1650,747,"T2 코일",[207],[2,7],[[0,-20],[0,20]],0],["MC2","c",1539,694,1539,746,"MC2 코일",[612],[6,12],[[0,-20],[0,20]],0],["T1","c",1321,693,1321,747,"T1 코일",[207],[2,7],[[0,-20],[0,20]],0],["MC1","c",1211,693,1211,747,"MC1 코일",[612],[6,12],[[0,-20],[0,20]],0],["X2","c",1101,693,1101,747,"X2 코일",[207],[2,7],[[0,-20],[0,20]],0],["X1","c",991,693,991,747,"X1 코일",[207],[2,7],[[0,-20],[0,20]],0],["EOCR","c",717,694,717,746,"EOCR 전원",[612],[6,12],[[0,-20],[0,20]],0],["LS1","v",991,149,991,192,"LS1 리밋스위치 (TB4)",[102],[1,2],[[-18,0],[-18,0]],0],["LS2","v",1101,149,1101,192,"LS2 리밋스위치 (TB4)",[304],[3,4],[[-18,0],[-18,0]],0]]};var PQX={"1":[[0,0,10,0],[1,0,2,0],[4,0,6,1],[5,1,7,0]],"2":[[0,0,9,0],[2,0,3,0],[5,0,6,0]],"3":[[0,0,9,0],[1,0,3,0],[5,1,6,0]],"4":[[0,0,9,0],[2,0,3,0],[4,0,5,0]],"5":[[0,0,9,0],[2,0,6,0],[4,0,5,0]],"6":[[0,0,9,0],[2,0,4,1],[3,1,5,0],[3,1,7,0],[5,0,7,0],[6,0,8,0]],"7":[[0,0,9,0],[2,0,3,0],[5,0,6,0]],"8":[[0,0,9,0],[3,0,5,1],[4,1,6,0]],"9":[[0,0,9,0],[1,0,2,0],[3,0,5,0]],"10":[[0,0,11,0],[1,0,5,0],[3,0,7,0]],"11":[[0,0,11,0]],"12":[[0,0,10,0],[2,0,7,0],[5,0,6,0]],"13":[[0,0,11,0],[5,0,7,0]],"14":[[0,0,13,0],[5,0,12,0]],"15":[[0,0,13,0],[2,0,4,1],[5,0,11,0],[8,0,9,1]],"16":[[0,0,10,0],[5,0,7,0]],"17":[[0,0,12,0],[1,0,4,0],[2,1,5,1],[8,0,10,0]],"18":[[0,0,11,0],[3,0,9,0],[7,0,10,0]]};
+var PL=$('#pqLay'),pqOn=false,pqV={},pqNo=1,pqSel=null,pqAnsOn=false,pqRes=null,pqBuf='',pqBufT=null;
+function pqBox(){if(!pqOn)return null;const S=PQ[pqNo]||[];if(!S.length)return null;let a=1e9,b=1e9,c=-1e9,d=-1e9;S.forEach(s=>{a=Math.min(a,s[2],s[4]);b=Math.min(b,s[3],s[5]);c=Math.max(c,s[2],s[4]);d=Math.max(d,s[3],s[5])});return [a-70,b-75,c+90,d+75]}
+function pqSyms(){return PQ[pqNo]||[]}
+function pqName(i,j){const s=pqSyms()[i];if(!s)return'';return `<b>${s[6]}</b> · `+(s[1]==='h'?(j?'오른쪽':'왼쪽'):(j?'아래':'위'))}
+function pqLoad(no){pqNo=+no;pqV={};pqSel=null;pqRes=null;pqAnsOn=false;try{const v=JSON.parse(fetchS('ekw2-pq2-'+no)||'{}');if(v&&typeof v==='object')pqV=v}catch(_){}pqBuild();pqUI()}
+function pqSave(){store('ekw2-pq2-'+pqNo,JSON.stringify(pqV));touch(pqNo)}
+function pqBuild(){let h='';pqSyms().forEach((s,i)=>{for(let j=0;j<2;j++)h+=`<button type="button" class="pqc" data-k="${i}.${j}"></button>`});PL.innerHTML=h;pqPaint();pqPos()}
+function pqPaint(){const S=pqSyms();PL.querySelectorAll('.pqc').forEach(el=>{const k=el.dataset.k,[i,j]=k.split('.').map(Number),s=S[i];
+  el.textContent=pqAnsOn?s[8][j]:(pqV[k]||'');el.classList.toggle('sel',!pqAnsOn&&pqSel===k);el.classList.toggle('ans',pqAnsOn);
+  const r=pqRes&&pqRes[i];el.classList.toggle('ok',!pqAnsOn&&r==='ok');el.classList.toggle('bad',!pqAnsOn&&(r==='bad'||r==='dup'));
+  el.setAttribute('aria-label',pqName(i,j).replace(/<\/?b>/g,'')+' 핀번호')})}
+function pqPos(){if(!PL||PL.hidden)return;const S=pqSyms(),d=Math.max(20,Math.min(30,44*iz.k*.62));PL.style.setProperty('--d',d.toFixed(1)+'px');PL.style.visibility=iz.k<.12?'hidden':'visible';
+  PL.querySelectorAll('.pqc').forEach(el=>{const[i,j]=el.dataset.k.split('.').map(Number),s=S[i];if(!s)return;const x=j?s[4]:s[2],y=j?s[5]:s[3];
+    const of=(s[9]||[[0,0],[0,0]])[j],ox=of[0]*iz.k,oy=of[1]*iz.k;el.style.left=(iz.x+x*iz.k+ox).toFixed(1)+'px';el.style.top=(iz.y+y*iz.k+oy).toFixed(1)+'px'})}
+function pqUI(){const L=$('#pqSelL');if(pqAnsOn)L.innerHTML='정답 표시 중 · 같은 릴레이의 다른 접점(1-3↔8-6 등)을 써도 회로가 같으면 정답입니다';
+  else if(pqSel){const[i,j]=pqSel.split('.').map(Number);L.innerHTML='선택: '+pqName(i,j)}else L.textContent='회로도의 점선 원을 누르고 핀번호를 고르세요';
+  $('#pqAns').textContent=pqAnsOn?'정답 숨기기':'정답 보기';$('#pqAns').classList.toggle('on',pqAnsOn)}
+function pqSee(k){const el=PL.querySelector(`.pqc[data-k="${k}"]`);if(!el)return;const r=SB.getBoundingClientRect(),x=parseFloat(el.style.left),y=parseFloat(el.style.top);
+  if(x<24||y<24||x>r.width-24||y>r.height-24){const[i,j]=k.split('.').map(Number),s=pqSyms()[i];iz.x=r.width/2-(j?s[4]:s[2])*iz.k;iz.y=r.height/2-(j?s[5]:s[3])*iz.k;swApply()}}
+function pqPick(k){pqSel=k;if(pqAnsOn)pqAnsOn=false;pqPaint();pqUI();pqSee(k)}
+function pqNext(){const all=[...PL.querySelectorAll('.pqc')].map(e=>e.dataset.k),ix=all.indexOf(pqSel);
+  for(let t=1;t<=all.length;t++){const k=all[(ix+t)%all.length];if(!pqV[k]){pqPick(k);return}}pqSel=null;pqPaint();pqUI()}
+function pqPut(v){if(!pqSel){const f=[...PL.querySelectorAll('.pqc')].find(e=>!pqV[e.dataset.k]);if(!f)return;pqSel=f.dataset.k}
+  pqAnsOn=false;pqRes=null;$('#pqScore').textContent='';$('#pqScore').classList.remove('all');
+  if(v==='del'){delete pqV[pqSel];pqSave();pqPaint();pqUI();return}
+  pqV[pqSel]=String(v);pqSave();pqNext()}
+PL.addEventListener('pointerdown',e=>{if(e.target.closest('.pqc'))e.stopPropagation()});
+PL.addEventListener('click',e=>{const el=e.target.closest('.pqc');if(el)pqPick(el.dataset.k)});
+(function(){const K=$('#pqKeys');let h='';for(let n=1;n<=12;n++)h+=`<button type="button" data-v="${n}">${n}</button>`;K.innerHTML=h+'<button type="button" class="del" data-v="del">지움</button>';
+  K.addEventListener('click',e=>{const b=e.target.closest('button');if(b)pqPut(b.dataset.v)})})();
+document.addEventListener('keydown',e=>{if(!pqOn||SW.hidden||e.ctrlKey||e.metaKey||e.altKey)return;if(e.target.closest&&e.target.closest('input,textarea,select'))return;
+  if(/^[0-9]$/.test(e.key)){e.preventDefault();e.stopPropagation();clearTimeout(pqBufT);pqBuf+=e.key;
+    if(pqBuf==='1'){pqBufT=setTimeout(()=>{pqPut(1);pqBuf=''},650)}else{const n=parseInt(pqBuf,10);pqBuf='';if(n>=1&&n<=12)pqPut(n)}}
+  else if(e.key==='Backspace'){e.preventDefault();e.stopPropagation();pqPut('del')}},true);
+function pqEval(no,V){const S=PQ[no]||[],CX=PQX[no]||[],res=[];const nv=(d,v)=>(d==='EOCR'&&v===11)?10:v;
+  const con=(i,j,k,l)=>CX.some(c=>(c[0]===i&&c[1]===j&&c[2]===k&&c[3]===l)||(c[0]===k&&c[1]===l&&c[2]===i&&c[3]===j));
+  const U=S.map((s,i)=>[V[i+'.0'],V[i+'.1']].map(v=>parseInt(v,10)));
+  S.forEach((s,i)=>{const u=U[i];if(isNaN(u[0])&&isNaN(u[1])){res[i]='e';return}res[i]=s[7].some(p=>p===u[0]*100+u[1]||p===u[1]*100+u[0])?'ok':'bad'});
+  const by={};S.forEach((s,i)=>(by[s[0]]=by[s[0]]||[]).push(i));
+  for(const d in by){const ids=by[d].filter(i=>res[i]==='ok');
+    for(let x=0;x<ids.length;x++)for(let y=x+1;y<ids.length;y++){const i=ids[x],k=ids[y];const ui=U[i].map(v=>nv(d,v)),uk=U[k].map(v=>nv(d,v));
+      if((S[i][1]==='c')!==(S[k][1]==='c'))continue;
+      if(Math.min(...ui)===Math.min(...uk)&&Math.max(...ui)===Math.max(...uk)){res[i]=res[k]='dup';continue}
+      if(S[i][1]==='c')continue;
+      for(let j=0;j<2;j++)for(let l=0;l<2;l++)if(ui[j]===uk[l]&&!con(i,j,k,l)){res[i]=res[k]='bad'}}}
+  return res}
+function pqCheck(){const S=pqSyms(),res=pqEval(pqNo,pqV);const emp=res.filter(r=>r==='e').length;
+  pqRes=res;pqAnsOn=false;pqPaint();pqUI();
+  const ok=res.filter(r=>r==='ok').length,bad=res.filter(r=>r==='bad').length,dup=res.filter(r=>r==='dup').length,el=$('#pqScore');
+  el.textContent=ok===S.length?`모두 정답! ${ok}/${S.length}`:`맞음 ${ok}/${S.length}`+(bad?` · 틀림 ${bad}`:'')+(dup?` · 같은 접점 중복 ${dup}`:'')+(emp?` · 빈칸 ${emp}`:'');
+  el.classList.toggle('all',ok===S.length)}
+$('#pqCheck').onclick=pqCheck;
+$('#pqAns').onclick=()=>{pqAnsOn=!pqAnsOn;pqPaint();pqUI()};
+twoStep($('#pqClear'),'한 번 더 누르면 지움',()=>{pqV={};pqRes=null;pqSel=null;pqAnsOn=false;pqSave();pqPaint();pqUI();$('#pqScore').textContent=''});
+function pqSet(on,auto){pqOn=on;SW.classList.toggle('pqm',on);$('#swPq').classList.toggle('on',on);$('#pqPad').hidden=!on;PL.hidden=!on;store('ekw2-pqon',on?'1':'0');
+  if(on){if(!auto){const br=BW.getBoundingClientRect(),sr=SW.getBoundingClientRect();if(!SW.classList.contains('max')&&sr.height<br.height*.62){SW.style.height=Math.round(br.height*.66)+'px';if(sr.top-br.top+br.height*.66>br.height)SW.style.top='8px'}}
+    requestAnimationFrame(()=>{swFit();if(!pqSel){const f=[...PL.querySelectorAll('.pqc')].find(e=>!pqV[e.dataset.k]);if(f){pqSel=f.dataset.k;pqPaint();pqUI()}}})}else{pqPaint();swFit()}}
+$('#swPq').onclick=()=>pqSet(!pqOn);
+pqSet(fetchS('ekw2-pqon')!=='0',true);
+window.__pq={PQ,PQX,pqEval,pqPick,V:()=>pqV,sel:()=>pqSel};
+
+/* ---------- 저장: 이 기기 + 계정(로그인 시) ---------- */
+var SDB=null,SUID=null,sTimer={},sChain={},sDirty=false;
+function hhmm(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+function saveState(t,cls){const el=$('#saveSt');if(!el)return;el.textContent=t;el.className='savest'+(cls?' '+cls:'')}
+function touch(no){no=+no;sDirty=true;store('ekw2-t-'+no,String(Date.now()));saveState('저장 중…');clearTimeout(sTimer[no]);sTimer[no]=setTimeout(()=>cloudPush(no),1200)}
+function cloudPush(no){clearTimeout(sTimer[no]);if(!SDB){saveState('이 기기에 저장됨 '+hhmm(),'ok');return Promise.resolve(false)}
+  const data={w:fetchS('ekw2-'+no)||'',p:fetchS('ekw2-pq2-'+no)||'',m:fetchS('ekw2-memo-'+no)||'',t:+fetchS('ekw2-t-'+no)||Date.now()};
+  sChain[no]=(sChain[no]||Promise.resolve()).then(()=>SDB.doc(`data/users/${SUID}/saves/d${no}`).set(data)).then(()=>{saveState('계정에 저장됨 '+hhmm(),'ok');return true},()=>{saveState('이 기기에만 저장됨 '+hhmm(),'warn');return false});
+  return sChain[no]}
+$('#saveBtn').addEventListener('click',async()=>{const no=curNo;save();memoSave&&memoSave();pqSave();touch(no);const ok=await cloudPush(no);
+  const np=Object.keys(pqV).length;say(`공개도면 ${no} 작업을 저장했습니다 · 전선 ${wires.length}가닥 · 핀번호 ${np}칸${ok?' · 계정에도 저장되어 다른 기기에서도 이어서 할 수 있습니다':''}.`);pick()});
+window.addEventListener('pagehide',()=>{Object.keys(sTimer).forEach(n=>cloudPush(+n))});
+(async()=>{try{if(!window.claude||!claude.use)return;const db=await claude.use('db'),us=await claude.use('user');if(!db||!us)return;const id=await us.id();if(!id)return;
+  SDB=db;SUID=id;const snap=await db.collection(`data/users/${id}/saves`).get();let re=false;
+  snap.docs.forEach(d=>{const v=d.data()||{},no=+String(d.id).replace(/\D/g,'');if(!no)return;const lt=+fetchS('ekw2-t-'+no)||0;
+    if((+v.t||0)>lt){if(v.w)store('ekw2-'+no,v.w);if(v.p)store('ekw2-pq2-'+no,v.p);if(v.m)store('ekw2-memo-'+no,v.m);store('ekw2-t-'+no,String(v.t));if(no===curNo)re=true}});
+  if(re&&!sDirty)open(curNo);pick();saveState('계정 저장 켜짐','ok')}catch(e){}})();
+
+/* ---------- 배치도 보기 창 ---------- */
+(function(){const LW=$('#layWin'),LB=$('#lwBody'),LI=$('#lwImg');let tab='a',z={k:1,x:0,y:0},no=1;
+  function ap(){LI.style.transform=`translate(${z.x}px,${z.y}px) scale(${z.k})`}
+  function fit(){const w=LB.clientWidth,h=LB.clientHeight,nw=LI.naturalWidth,nh=LI.naturalHeight;if(!nw||!w)return;z.k=Math.min(w/nw,h/nh);z.x=(w-nw*z.k)/2;z.y=(h-nh*z.k)/2;ap()}
+  function load(){LI.src=`lay/l${String(no).padStart(2,'0')}${tab}.png`;$('#lwTitle').textContent=`공개도면 ${no} · `+(tab==='a'?'배관 및 기구 배치도':'제어판 내부 기구 배치도');
+    document.querySelectorAll('#layWin [data-lt]').forEach(b=>b.classList.toggle('on',b.dataset.lt===tab))}
+  LI.addEventListener('load',fit);
+  window.layLoad=n=>{no=+n;if(!LW.hidden)load()};
+  function show(on){LW.hidden=!on;$('#layBtn').setAttribute('aria-pressed',on);if(on){no=curNo;load()}}
+  $('#layBtn').addEventListener('click',()=>show(LW.hidden));$('#lwClose').onclick=()=>show(false);
+  document.querySelectorAll('#layWin [data-lt]').forEach(b=>b.onclick=()=>{tab=b.dataset.lt;load()});
+  const zm=(f,cx,cy)=>{const r=LB.getBoundingClientRect();cx=cx??r.width/2;cy=cy??r.height/2;const k=Math.max(.1,Math.min(8,z.k*f));z.x=cx-(cx-z.x)*k/z.k;z.y=cy-(cy-z.y)*k/z.k;z.k=k;ap()};
+  $('#lwPlus').onclick=()=>zm(1.25);$('#lwMinus').onclick=()=>zm(.8);$('#lwFit').onclick=fit;
+  $('#lwMax').onclick=()=>{LW.classList.toggle('max');$('#lwMax').textContent=LW.classList.contains('max')?'작게':'크게';requestAnimationFrame(fit)};
+  LB.addEventListener('wheel',e=>{e.preventDefault();const r=LB.getBoundingClientRect();zm(e.deltaY<0?1.15:1/1.15,e.clientX-r.left,e.clientY-r.top)},{passive:false});
+  const pts=new Map();let last=null;
+  LB.addEventListener('pointerdown',e=>{e.stopPropagation();LB.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);last=null});
+  LB.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const p=pts.get(e.pointerId);
+    if(pts.size===1){z.x+=e.clientX-p[0];z.y+=e.clientY-p[1];ap()}
+    else if(pts.size===2){const o=[...pts.entries()].find(([k])=>k!==e.pointerId)[1],d=Math.hypot(e.clientX-o[0],e.clientY-o[1]);if(last){const r=LB.getBoundingClientRect();zm(d/last,(e.clientX+o[0])/2-r.left,(e.clientY+o[1])/2-r.top)}last=d}
+    pts.set(e.pointerId,[e.clientX,e.clientY])});
+  const up=e=>{pts.delete(e.pointerId);last=null};LB.addEventListener('pointerup',up);LB.addEventListener('pointercancel',up);
+  // 창 이동·크기
+  const H=$('#lwHead');let dr=null;
+  H.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;e.stopPropagation();const r=LW.getBoundingClientRect(),p=LW.offsetParent.getBoundingClientRect();dr={x:e.clientX-r.left,y:e.clientY-r.top,p};H.setPointerCapture(e.pointerId)});
+  H.addEventListener('pointermove',e=>{if(!dr)return;LW.style.left=Math.max(0,e.clientX-dr.p.left-dr.x)+'px';LW.style.top=Math.max(0,e.clientY-dr.p.top-dr.y)+'px';LW.style.right='auto'});
+  H.addEventListener('pointerup',()=>dr=null);
+  const G=$('#lwGrip');let gr=null;
+  G.addEventListener('pointerdown',e=>{e.stopPropagation();const r=LW.getBoundingClientRect();gr={x:e.clientX,y:e.clientY,w:r.width,h:r.height};G.setPointerCapture(e.pointerId)});
+  G.addEventListener('pointermove',e=>{if(!gr)return;LW.style.width=Math.max(220,gr.w+e.clientX-gr.x)+'px';LW.style.height=Math.max(160,gr.h+e.clientY-gr.y)+'px';fit()});
+  G.addEventListener('pointerup',()=>gr=null);
+})();
+
+$('#pick').addEventListener('change',e=>open(e.target.value));
+$('#prev').onclick=()=>open(curNo>1?curNo-1:18);
+$('#next').onclick=()=>open(curNo<18?curNo+1:1);
+swatches();
+const c0=+fetchS('ekw2-cur');open(c0>=1&&c0<=18?c0:1);
+swShow(fetchS('ekw2-sw')!=='0');
+window.__test={D,open,answerWires,act,freshSim,setWires:w=>{wires=w},get wires(){return wires},analyze,get NETS(){return NETS},get TERM(){return TERM},autoTest};
+})();
+</script>
+
+</body>
+</html>
