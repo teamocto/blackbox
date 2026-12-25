@@ -602,11 +602,11 @@ function analyze(){
     const perms=(src,dst)=>src.length===0?[[]]:src.length===1?dst.map(x=>[x]):[[dst[0],dst[1]],[dst[1],dst[0]]];
     const opt=[];for(const d of devs){const used=new Set(NP.flatMap(n=>n.t).filter(t=>t.split('.')[0]===d).map(t=>+t.split('.')[1]));if(!used.size)continue;
       const Ua=XA.a.filter(p=>p.every(x=>used.has(x))),Ub=XA.b.filter(p=>p.every(x=>used.has(x)));const L=[];
-      for(const pa of perms(Ua,XA.a))for(const pb of perms(Ub,XA.b))L.push([...Ua.map((o,k)=>[o,pa[k]]),...Ub.map((o,k)=>[o,pb[k]])]);opt.push([d,L])}
+      for(const pa of perms(Ua,XA.a))for(const pb of perms(Ub,XA.b)){const base=[...Ua.map((o,k)=>[o,pa[k]]),...Ub.map((o,k)=>[o,pb[k]])];for(let m=0;m<(1<<base.length);m++)L.push(base.map((x,k)=>[x[0],x[1],(m>>k)&1]))}opt.push([d,L])}
     let combos=[[]];for(const [d,L] of opt){const nc=[];for(const c of combos)for(const p of L)nc.push([...c,[d,p]]);combos=nc}
     const xs=new Set(opt.map(o=>o[0]));
     for(const combo of combos){let cand=NP;
-      for(const [d,pairs] of combo){const om={},cm={};pairs.forEach(([o,nw])=>{om[o[1]]=nw[1];(cm[o[0]]=cm[o[0]]||new Set()).add(nw[0])});
+      for(const [d,pairs] of combo){const om={},cm={};pairs.forEach(([o,nw,f])=>{om[o[1]]=f?nw[0]:nw[1];(cm[o[0]]=cm[o[0]]||new Set()).add(f?nw[1]:nw[0])});
         cand=cand.map(n=>{const t=[];for(const x of n.t){const [dv,k]=x.split('.');if(dv!==d){t.push(x);continue}const kk=+k;if(om[kk]!=null)t.push(d+'.'+om[kk]);else if(cm[kk])cm[kk].forEach(c=>t.push(d+'.'+c));else t.push(x)}return {...n,t:[...new Set(t)]}})}
       const seen={};let bad=false;for(const n of cand)for(const t of n.t){if(seen[t]&&seen[t]!==n.id)bad=true;seen[t]=n.id}if(bad)continue;
       cands.push(cand)}}
