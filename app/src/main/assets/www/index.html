@@ -102,6 +102,14 @@ details.ops li.s{padding-left:14px;color:var(--muted)}
 #work.full .toolbar .status{display:none}
 #work.full .toolbar{padding-block:8px;gap:6px}
 
+.bellres{font-size:14px;line-height:1.6;padding:8px 10px;border-radius:8px;background:var(--panel2,#f1f3f5);color:var(--ink,#18202a)}
+.bellres.on{background:#dff5e7;color:#0d5a2c;border:1.5px solid #1b8447}
+.bellres.off{background:#fde4e1;color:#8a1c12;border:1.5px solid #c9372b}
+.bellpath{font-size:12.5px}
+#bsvg .term.probe1 .ring{stroke:#e53935;stroke-width:5}
+#bsvg .term.probe2 .ring{stroke:#111;stroke-width:5;stroke-dasharray:4 2}
+#bsvg .term.probe1 .screw{fill:#e53935}
+#bsvg .term.probe2 .screw{fill:#333}
 .simbar{padding:11px 14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
 .pbtn{font:600 13px var(--f-ui);padding:9px 13px;border-radius:999px;border:2px solid transparent;color:#fff;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
 .pbtn.down{transform:translateY(1px);filter:brightness(.78);box-shadow:inset 0 2px 5px rgba(0,0,0,.35)}
@@ -322,6 +330,7 @@ li.st-err .pill{color:var(--err);border-color:currentColor}
           <button class="btn" data-mode="wire" aria-pressed="true">배선</button>
           <button class="btn" data-mode="del" aria-pressed="false">선 삭제</button>
           <button class="btn" data-mode="test" aria-pressed="false">동작 시험</button>
+          <button class="btn" data-mode="bell" aria-pressed="false">벨 테스트</button>
         </div>
         <button class="btn laybtn" id="layBtn" aria-pressed="false">배치도 보기</button>
         <span class="sp"></span>
@@ -359,6 +368,11 @@ li.st-err .pill{color:var(--err);border-color:currentColor}
         </div>
         <button class="swtab" id="swTab" hidden>회로도 보기</button>
       <button class="delbtn" id="delBtn" hidden>선택한 선 삭제</button>
+    </div>
+    <div class="simbar bellbar" id="bellbar" hidden>
+      <div class="row" id="bellBtns"></div>
+      <div class="bellres" id="bellRes" aria-live="polite"></div>
+      <div class="simnote">실제 벨 테스트처럼 전원을 넣지 않은 상태로 봅니다. 릴레이·타이머는 동작하지 않은 상태(b접점 닫힘)이고, MC만 손으로 눌러 볼 수 있습니다. EOCR·FLS의 전원부는 전자회로라 통과로 보지 않습니다.</div>
     </div>
     <div class="simbar" id="simbar" hidden>
       <div class="row" id="simBtns"></div>
@@ -819,7 +833,7 @@ function netPath(A,B){const adj={},add=(a,c,l)=>{(adj[a]=adj[a]||[]).push([c,l])
   while(q.length){const t=q.shift();if(dst.has(t)){const P=[];let c=t;while(c!=null){const p=prev.get(c);P.unshift(p?{t:c,via:p[1]}:{t:c,via:null});c=p?p[0]:null}return P}
     for(const [n2,l] of adj[t]||[])if(!prev.has(n2)){prev.set(n2,[t,l]);q.push(n2)}}
   return null}
-function hlCalc(){HLW=new Set();const n=focusNet;if(!n||!an||an.st[n]!=='err')return;for(const e of an.errors)if(e.nets.includes(n))for(const o of e.nets)if(o!==n){const P=netPath(n,o);if(P)P.forEach(s=>{if(s.via!=null&&s.via>=0)HLW.add(s.via)})}}
+function hlCalc(){HLW=new Set();if(mode==='bell'&&typeof BELLW!=='undefined')BELLW.forEach(i=>HLW.add(i));const n=focusNet;if(!n||!an||an.st[n]!=='err')return;for(const e of an.errors)if(e.nets.includes(n))for(const o of e.nets)if(o!==n){const P=netPath(n,o);if(P)P.forEach(s=>{if(s.via!=null&&s.via>=0)HLW.add(s.via)})}}
 function pathText(P){return P.map((s,k)=>(k?(s.via===-1?(isTB(s.t)?' ═(단자대 위·아래 통함)═ ':' ═(내부 연결)═ '):' ─전선─ '):'')+`<b>${full(s.t)}</b>`).join('')}
 function netWhy(id){const oth=new Set();for(const e of an.errors)if(e.nets.includes(id))e.nets.forEach(x=>{if(x!==id)oth.add(x)});
   let h=`<span class="why">이 구간이 떨어져 있어야 할 <b>${[...oth].join(', ')}</b> 구간과 실제로 이어져 있습니다.`;
@@ -830,11 +844,11 @@ function renderList(){let s='',g='';
     s+=`<li class="n st-${an.st[n.id]}${focusNet===n.id?' focus':''}" data-net="${n.id}" tabindex="0"><span class="no">${n.id}</span><span class="path">${n.t.map(full).join(' – ')}</span><span class="pill">${STL[an.st[n.id]]}</span>${an.st[n.id]==='err'?netWhy(n.id):''}</li>`}
   $('#nets').innerHTML=s;$('#stats').innerHTML=`<b>${an.done}</b>/${an.total} 구간 · 전선 <b>${wires.length}</b>가닥`}
 function say(h){$('#status').innerHTML=h;const b=$('#bstatus');if(b){b.innerHTML=h;b.hidden=!h}}
-function refresh(){pickedW=null;const db=$('#delBtn');if(db)db.hidden=true;an=analyze();drawWires();termClasses();renderList();if(mode==='test')runSim()}
+function refresh(){pickedW=null;const db=$('#delBtn');if(db)db.hidden=true;an=analyze();drawWires();termClasses();renderList();if(mode==='test')runSim();if(mode==='bell'&&typeof bellUpdate==='function')bellUpdate(false)}
 
 /* ---------- 상호작용 ---------- */
 function snapshot(){hist.push(JSON.stringify(wires));if(hist.length>80)hist.shift()}
-function clickTerm(t){
+function clickTerm(t){if(mode==='bell'){bellProbe(t);return}
   if(mode!=='wire')return;
   const full2=x=>(an.cnt[x]||0)>=2;
   if(!sel){if(full2(t)){say(`<span style="color:var(--err)"><b>${full(t)}</b> 단자에는 이미 2가닥이 물려 있습니다. 한 단자에는 2가닥까지만 연결할 수 있습니다.</span>`);return}sel=t;say(`<b>${full(t)}</b> 선택됨 · 이어 줄 단자를 누르세요.`)}
@@ -911,6 +925,7 @@ function tapAt(t){
     else if(pickedW!=null){pickWire(null);say('선 선택을 취소했습니다.')}
     return}
   if(mode==='del'){const w=t.closest('.whit');if(w){snapshot();const [x]=wires.splice(+w.dataset.i,1);save();say(`${full(x.a)} ↔ ${full(x.b)} 전선을 삭제했습니다.`);refresh()}return}
+  if(mode==='bell'){if(term){bellProbe(term.dataset.t);return}const f=t.closest&&t.closest('[data-press]');if(f){const p=f.dataset.press;if(p==='SS')BELL.ss=BELL.ss==='M'?'A':BELL.ss==='A'?'OFF':'M';else BELL.pr[p]=!BELL.pr[p];bellBtns();bellUpdate(true);return}if(t.closest&&t.closest('[data-act="mccb"]')){BELL.mccb=!BELL.mccb;bellBtns();bellUpdate(true)}return}
   if(mode==='test'){const f=t.closest('[data-press="SS"]');if(f){act(sim,'ss:'+(sim.ss==='A'?'M':'A'));runSim();return}
     if(t.closest('[data-act="mccb"]'))toggleMccb()}
 }
@@ -941,9 +956,10 @@ function scrollToTerm(t){const T=TERM[t];if(T)centerOn(T.x,T.y)}
 
 function setMode(m){mode=m;sel=null;const r=$('#rubber');if(r)r.setAttribute('d','');
   document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));
-  $('#bsvg').setAttribute('class','mode-'+m);$('#simbar').hidden=m!=='test';$('#wireRow').hidden=m==='test';
+  $('#bsvg').setAttribute('class','mode-'+m);$('#simbar').hidden=m!=='test';$('#wireRow').hidden=m==='test'||m==='bell';$('#bellbar').hidden=m!=='bell';if(m!=='bell'){BP=[null,null];BELLW=new Set();bellMark()}
   clearInterval(timer);timer=null;
   if(m==='test'){say('MCCB를 투입한 뒤 버튼을 길게 누르면 누르는 동안만 접점이 닫힙니다. 제어판 그림의 버튼·셀렉터도 누를 수 있습니다.');runSim();timer=setInterval(()=>{simOut=tick(sim,0.1);applyVisuals(simOut);renderSimBar()},100)}
+  else if(m==='bell'){applyVisuals(null);bellEnter()}
   else{applyVisuals(null);say(m==='del'?'지울 전선을 누르세요.':'단자 두 개를 차례로 눌러 전선을 연결하세요.')}
   termClasses()}
 document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
@@ -1226,6 +1242,44 @@ window.addEventListener('pagehide',()=>{Object.keys(sTimer).forEach(n=>cloudPush
   G.addEventListener('pointermove',e=>{if(!gr)return;LW.style.width=Math.max(220,gr.w+e.clientX-gr.x)+'px';LW.style.height=Math.max(160,gr.h+e.clientY-gr.y)+'px';fit()});
   G.addEventListener('pointerup',()=>gr=null);
 })();
+
+/* ---------- 벨 테스트 (도통 시험) ---------- */
+var BELL={mccb:false,trip:false,pr:{},ss:'M',ls1:false,ls2:false,coil:{},el:{},load:true},BP=[null,null],BELLW=new Set(),bellAC=null;
+function bellEdges(){const E=[];wires.forEach((w,i)=>E.push([w.a,w.b,i]));BOND.forEach(([a,b])=>E.push([a,b,-1]));
+  closedEdges(BELL,{u:(a,b)=>E.push([a,b,-2])});
+  if(BELL.load)for(const [n,a,b] of loads())if(n!=='EOCR'&&n!=='FLS')E.push([a,b,-3]);return E}
+function bellPath(A,B){const adj={};for(const [a,b,l] of bellEdges()){(adj[a]=adj[a]||[]).push([b,l]);(adj[b]=adj[b]||[]).push([a,l])}
+  const prev=new Map([[A,null]]),q=[A];while(q.length){const t=q.shift();if(t===B){const P=[];let c=t;while(c!=null){const p=prev.get(c);P.unshift({t:c,via:p?p[1]:null});c=p?p[0]:null}return P}
+    for(const [n,l] of adj[t]||[])if(!prev.has(n)){prev.set(n,[t,l]);q.push(n)}}return null}
+function bellBeep(){try{bellAC=bellAC||new (window.AudioContext||window.webkitAudioContext)();const o=bellAC.createOscillator(),g=bellAC.createGain();o.type='square';o.frequency.value=1900;g.gain.value=.06;o.connect(g);g.connect(bellAC.destination);const t=bellAC.currentTime;o.start(t);g.gain.setValueAtTime(.06,t+.55);g.gain.linearRampToValueAtTime(0,t+.6);o.stop(t+.62)}catch(_){}}
+function bellMark(){document.querySelectorAll('#bsvg .term.probe1,#bsvg .term.probe2').forEach(e=>e.classList.remove('probe1','probe2'));
+  BP.forEach((t,k)=>{if(!t)return;const el=document.querySelector(`#bsvg .term[data-t="${CSS.escape(t)}"]`);if(el)el.classList.add(k?'probe2':'probe1')})}
+function bellUpdate(beep){BELLW=new Set();const R=$('#bellRes');
+  if(!BP[0]){R.className='bellres';R.innerHTML='빨간 프로브: 첫 단자를 누르세요.'}
+  else if(!BP[1]){R.className='bellres';R.innerHTML=`빨간 프로브 <b>${full(BP[0])}</b> · 이제 검정 프로브로 댈 단자를 누르세요.`}
+  else{const P=bellPath(BP[0],BP[1]);
+    if(P){P.forEach(s=>{if(s.via!=null&&s.via>=0)BELLW.add(s.via)});R.className='bellres on';
+      R.innerHTML=`<b>삐—</b> 통합니다 · <b>${full(BP[0])}</b> ↔ <b>${full(BP[1])}</b><br><span class="bellpath">${P.map((s,k)=>(k?(s.via===-1?(isTB(s.t)?' ═단자대 위아래═ ':' ═내부 연결═ '):s.via===-2?' ═기기 접점(닫힘)═ ':s.via===-3?' ═코일·램프 통과═ ':' ─전선─ '):'')+full(s.t)).join('')}</span>`;if(beep)bellBeep()}
+    else{R.className='bellres off';R.innerHTML=`소리 없음 · <b>${full(BP[0])}</b> ↔ <b>${full(BP[1])}</b> 사이가 통하지 않습니다.`}}
+  drawWires();termClasses();bellMark()}
+function bellProbe(t){if(BP[0]===t){BP=[BP[1],null];if(!BP[0])BP=[null,null]}else if(!BP[0])BP[0]=t;else if(BP[1]===t)BP[1]=null;else BP[1]=t;bellUpdate(true)}
+function bellBtns(){const B=[];const tg=(k,lab,on)=>B.push(`<button class="btn tog" data-bell="${k}" aria-pressed="${!!on}">${lab}</button>`);
+  tg('mccb','MCCB '+(BELL.mccb?'ON':'OFF'),BELL.mccb);
+  for(const p of ['PB0','PB1','PB2'])if(has(p))tg('pb:'+p,p+(BELL.pr[p]?' 누름':' 뗌'),BELL.pr[p]);
+  if(has('SS'))tg('ss','SS '+(BELL.ss==='A'?'A(자동)':BELL.ss==='M'?'M(수동)':'중립'),BELL.ss!=='M');
+  if(cur.g==='L'){tg('ls1','LS1 '+(BELL.ls1?'감지':'해제'),BELL.ls1);tg('ls2','LS2 '+(BELL.ls2?'감지':'해제'),BELL.ls2)}
+  if(has('EOCR'))tg('trip','EOCR '+(BELL.trip?'트립':'정상'),BELL.trip);
+  for(const m of ['MC1','MC2'])if(has(m))tg('mc:'+m,m+(BELL.coil[m]?' 손으로 누름':' 그대로'),BELL.coil[m]);
+  tg('load','코일·램프 '+(BELL.load?'통과':'제외'),BELL.load);
+  B.push('<button class="btn" data-bell="clear">프로브 떼기</button>');$('#bellBtns').innerHTML=B.join('')}
+$('#bellBtns').addEventListener('click',e=>{const b=e.target.closest('[data-bell]');if(!b)return;const k=b.dataset.bell;
+  if(k==='mccb')BELL.mccb=!BELL.mccb;else if(k.startsWith('pb:')){const p=k.slice(3);BELL.pr[p]=!BELL.pr[p]}
+  else if(k==='ss')BELL.ss=BELL.ss==='M'?'A':BELL.ss==='A'?'OFF':'M';else if(k==='ls1')BELL.ls1=!BELL.ls1;else if(k==='ls2')BELL.ls2=!BELL.ls2;
+  else if(k==='trip')BELL.trip=!BELL.trip;else if(k.startsWith('mc:')){const m=k.slice(3);BELL.coil[m]=!BELL.coil[m]}
+  else if(k==='load')BELL.load=!BELL.load;else if(k==='clear')BP=[null,null];
+  bellBtns();bellUpdate(true)});
+function bellEnter(){BELL={mccb:false,trip:false,pr:{},ss:'M',ls1:false,ls2:false,coil:{},el:{},load:BELL.load};BP=[null,null];bellBtns();bellUpdate(false);
+  say('벨 테스트: 전원 없이 단자 두 곳에 프로브를 대 보는 시험입니다. 단자를 차례로 누르면 통할 때 "삐—" 소리가 납니다. 아래에서 버튼·SS·MCCB를 누르거나 MC를 손으로 눌러 볼 수 있습니다.')}
 
 $('#pick').addEventListener('change',e=>open(e.target.value));
 $('#prev').onclick=()=>open(curNo>1?curNo-1:18);
