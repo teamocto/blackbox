@@ -372,7 +372,7 @@ li.st-err .pill{color:var(--err);border-color:currentColor}
     <div class="simbar bellbar" id="bellbar" hidden>
       <div class="row" id="bellBtns"></div>
       <div class="bellres" id="bellRes" aria-live="polite"></div>
-      <div class="simnote">실제 벨 테스트처럼 전원을 넣지 않은 상태로 봅니다. 릴레이·타이머는 동작하지 않은 상태(b접점 닫힘)이고, MC만 손으로 눌러 볼 수 있습니다. EOCR·FLS의 전원부는 전자회로라 통과로 보지 않습니다.</div>
+      <div class="simnote">기본은 전선(단자대 위·아래 포함)으로 이어진 곳만 울립니다. ‘기기 내부 접점 포함’으로 바꾸면 전원을 넣지 않은 상태의 접점(릴레이·타이머는 b접점 닫힘)과 코일까지 따라가고, 버튼·SS를 누르거나 MC를 손으로 눌러 볼 수 있습니다.</div>
     </div>
     <div class="simbar" id="simbar" hidden>
       <div class="row" id="simBtns"></div>
@@ -1244,8 +1244,9 @@ window.addEventListener('pagehide',()=>{Object.keys(sTimer).forEach(n=>cloudPush
 })();
 
 /* ---------- 벨 테스트 (도통 시험) ---------- */
-var BELL={mccb:false,trip:false,pr:{},ss:'M',ls1:false,ls2:false,coil:{},el:{},load:true},BP=[null,null],BELLW=new Set(),bellAC=null;
-function bellEdges(){const E=[];wires.forEach((w,i)=>E.push([w.a,w.b,i]));BOND.forEach(([a,b])=>E.push([a,b,-1]));
+var BELL={mccb:false,trip:false,pr:{},ss:'M',ls1:false,ls2:false,coil:{},el:{},load:true,dev:false},BP=[null,null],BELLW=new Set(),bellAC=null;
+function bellEdges(){const E=[];wires.forEach((w,i)=>E.push([w.a,w.b,i]));BOND.forEach(([a,b])=>{if(BELL.dev||isTB(a))E.push([a,b,-1])});
+  if(!BELL.dev)return E;
   closedEdges(BELL,{u:(a,b)=>E.push([a,b,-2])});
   if(BELL.load)for(const [n,a,b] of loads())if(n!=='EOCR'&&n!=='FLS')E.push([a,b,-3]);return E}
 function bellPath(A,B){const adj={};for(const [a,b,l] of bellEdges()){(adj[a]=adj[a]||[]).push([b,l]);(adj[b]=adj[b]||[]).push([a,l])}
@@ -1264,22 +1265,23 @@ function bellUpdate(beep){BELLW=new Set();const R=$('#bellRes');
   drawWires();termClasses();bellMark()}
 function bellProbe(t){if(BP[0]===t){BP=[BP[1],null];if(!BP[0])BP=[null,null]}else if(!BP[0])BP[0]=t;else if(BP[1]===t)BP[1]=null;else BP[1]=t;bellUpdate(true)}
 function bellBtns(){const B=[];const tg=(k,lab,on)=>B.push(`<button class="btn tog" data-bell="${k}" aria-pressed="${!!on}">${lab}</button>`);
-  tg('mccb','MCCB '+(BELL.mccb?'ON':'OFF'),BELL.mccb);
-  for(const p of ['PB0','PB1','PB2'])if(has(p))tg('pb:'+p,p+(BELL.pr[p]?' 누름':' 뗌'),BELL.pr[p]);
-  if(has('SS'))tg('ss','SS '+(BELL.ss==='A'?'A(자동)':BELL.ss==='M'?'M(수동)':'중립'),BELL.ss!=='M');
-  if(cur.g==='L'){tg('ls1','LS1 '+(BELL.ls1?'감지':'해제'),BELL.ls1);tg('ls2','LS2 '+(BELL.ls2?'감지':'해제'),BELL.ls2)}
-  if(has('EOCR'))tg('trip','EOCR '+(BELL.trip?'트립':'정상'),BELL.trip);
-  for(const m of ['MC1','MC2'])if(has(m))tg('mc:'+m,m+(BELL.coil[m]?' 손으로 누름':' 그대로'),BELL.coil[m]);
-  tg('load','코일·램프 '+(BELL.load?'통과':'제외'),BELL.load);
+  tg('dev','기기 내부 접점 '+(BELL.dev?'포함':'제외 (전선만)'),BELL.dev);
+  if(BELL.dev){tg('mccb','MCCB '+(BELL.mccb?'ON':'OFF'),BELL.mccb);
+    for(const p of ['PB0','PB1','PB2'])if(has(p))tg('pb:'+p,p+(BELL.pr[p]?' 누름':' 뗌'),BELL.pr[p]);
+    if(has('SS'))tg('ss','SS '+(BELL.ss==='A'?'A(자동)':BELL.ss==='M'?'M(수동)':'중립'),BELL.ss!=='M');
+    if(cur.g==='L'){tg('ls1','LS1 '+(BELL.ls1?'감지':'해제'),BELL.ls1);tg('ls2','LS2 '+(BELL.ls2?'감지':'해제'),BELL.ls2)}
+    if(has('EOCR'))tg('trip','EOCR '+(BELL.trip?'트립':'정상'),BELL.trip);
+    for(const m of ['MC1','MC2'])if(has(m))tg('mc:'+m,m+(BELL.coil[m]?' 손으로 누름':' 그대로'),BELL.coil[m]);
+    tg('load','코일·램프 '+(BELL.load?'통과':'제외'),BELL.load)}
   B.push('<button class="btn" data-bell="clear">프로브 떼기</button>');$('#bellBtns').innerHTML=B.join('')}
 $('#bellBtns').addEventListener('click',e=>{const b=e.target.closest('[data-bell]');if(!b)return;const k=b.dataset.bell;
   if(k==='mccb')BELL.mccb=!BELL.mccb;else if(k.startsWith('pb:')){const p=k.slice(3);BELL.pr[p]=!BELL.pr[p]}
   else if(k==='ss')BELL.ss=BELL.ss==='M'?'A':BELL.ss==='A'?'OFF':'M';else if(k==='ls1')BELL.ls1=!BELL.ls1;else if(k==='ls2')BELL.ls2=!BELL.ls2;
   else if(k==='trip')BELL.trip=!BELL.trip;else if(k.startsWith('mc:')){const m=k.slice(3);BELL.coil[m]=!BELL.coil[m]}
-  else if(k==='load')BELL.load=!BELL.load;else if(k==='clear')BP=[null,null];
+  else if(k==='load')BELL.load=!BELL.load;else if(k==='dev')BELL.dev=!BELL.dev;else if(k==='clear')BP=[null,null];
   bellBtns();bellUpdate(true)});
-function bellEnter(){BELL={mccb:false,trip:false,pr:{},ss:'M',ls1:false,ls2:false,coil:{},el:{},load:BELL.load};BP=[null,null];bellBtns();bellUpdate(false);
-  say('벨 테스트: 전원 없이 단자 두 곳에 프로브를 대 보는 시험입니다. 단자를 차례로 누르면 통할 때 "삐—" 소리가 납니다. 아래에서 버튼·SS·MCCB를 누르거나 MC를 손으로 눌러 볼 수 있습니다.')}
+function bellEnter(){BELL={mccb:false,trip:false,pr:{},ss:'M',ls1:false,ls2:false,coil:{},el:{},load:BELL.load,dev:BELL.dev};BP=[null,null];bellBtns();bellUpdate(false);
+  say('벨 테스트: 단자 두 곳을 차례로 누르면 전선으로 이어져 있을 때만 "삐—" 소리가 납니다. 기기 안의 접점·코일까지 보려면 아래 \'기기 내부 접점\'을 포함으로 바꾸세요.')}
 
 $('#pick').addEventListener('change',e=>open(e.target.value));
 $('#prev').onclick=()=>open(curNo>1?curNo-1:18);
